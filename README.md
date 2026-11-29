@@ -69,7 +69,7 @@ Windows SmartScreen kann beim ersten Start der App warnen (sie ist nicht signier
 Trotzdem ausführen*.
 
 **Mac (Ableton Live, Logic, Cubase …; macOS 10.13 oder neuer, Apple Silicon und Intel):**
-1. `SOLARIUM-23A-macOS.zip` per Doppelklick entpacken.
+1. `SOLARIUM-23A-<version>-macOS.zip` per Doppelklick entpacken.
 2. Im Finder *Gehe zu → Gehe zum Ordner …* (⇧⌘G) und `~/Library/Audio/Plug-Ins/` eingeben.
 3. `SOLARIUM-23A.vst3` in den Ordner `VST3` kopieren, `SOLARIUM-23A.component` in den Ordner `Components`
    (Logic und GarageBand nehmen nur das AU, Ableton und Cubase das VST3 oder das AU).
