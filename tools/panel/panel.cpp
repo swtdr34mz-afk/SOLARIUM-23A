@@ -13,11 +13,17 @@ using namespace juce;
 
 namespace
 {
-int shown = 0;
+int shown = 0, withLearn = 0, withHost = 0;
 const AudioProcessorParameter *lastParam = nullptr;
 struct Menu : HostProvidedContextMenu {
-    PopupMenu getEquivalentPopupMenu() const override { return {}; }
-    void showNativeMenu(Point<int>) const override { shown++; }
+    PopupMenu getEquivalentPopupMenu() const override
+    {
+        PopupMenu m;
+        m.addItem("Host: Learn MIDI CC", [] {});
+        m.addItem("Host: Show automation", [] {});
+        return m;
+    }
+    void showNativeMenu(Point<int>) const override {}
 };
 struct Host : AudioProcessorEditorHostContext {
     std::unique_ptr<HostProvidedContextMenu> getContextMenuForParameter(const AudioProcessorParameter *p) const override
@@ -36,6 +42,16 @@ bool clicks(Component &c)
 
 int rightClicks(SolarisProcessor &proc, AudioProcessorEditor &ed, bool host)
 {
+    s23::showControlMenu = [](PopupMenu &m, Component &, std::shared_ptr<void>) {   /* (no screen: the menu read) */
+        shown++;
+        bool learn = false, hostItems = false;
+        for (PopupMenu::MenuItemIterator it(m, true); it.next();) {
+            learn = learn || it.getItem().text.contains("MIDI Learn");
+            hostItems = hostItems || it.getItem().text.startsWith("Host:");
+        }
+        withLearn += learn ? 1 : 0;
+        withHost += hostItems ? 1 : 0;
+    };
     Host h;
     ed.setHostContext(host ? &h : nullptr);
     auto &params = proc.getParameters();
@@ -71,7 +87,12 @@ int rightClicks(SolarisProcessor &proc, AudioProcessorEditor &ed, bool host)
             std::printf("changed by a right click: %s\n", params[(int)i]->getName(40).toRawUTF8());
             failures++;
         }
-    std::printf("%s: %d controls right-clicked, %d host menus, %d failures\n", host ? "in a host" : "standalone", controls, shown, failures);
+    if (withLearn != shown || (host && withHost != shown)) {
+        std::printf("menus without MIDI learn or the host's items: %d of %d / %d\n", shown - withLearn, shown, shown - withHost);
+        failures++;
+    }
+    std::printf("%s: %d controls right-clicked, %d menus (all with MIDI learn and the host's items), %d failures\n",
+                host ? "in a host" : "standalone", controls, shown, failures);
     ed.setHostContext(nullptr);
     return failures;
 }
@@ -108,6 +129,46 @@ int main(int argc, char **argv)
         }
         std::printf("resize: %.1f ms per frame on average, %.1f ms the slowest\n", sum / 20.0, worst);
         return 0;
+    }
+    if (!std::strcmp(argv[1], "--midilearn")) {   /* learn, turn, save, load: the plugin's own MIDI learn */
+        int f = 0;
+        auto block = [](SolarisProcessor &p, std::initializer_list<MidiMessage> msgs) {
+            AudioBuffer<float> buf(2, 256);
+            MidiBuffer mb;
+            for (auto &m : msgs)
+                mb.addEvent(m, 10);
+            p.processBlock(buf, mb);
+        };
+        SolarisProcessor a;
+        a.prepareToPlay(48000.0, 256);
+        const int volt = sol::paramIndex("d1_volt"), cut = sol::paramIndex("fl_freq");
+        a.learn(volt);
+        block(a, {MidiMessage::controllerEvent(1, 21, 0)});
+        if (a.ccFor(volt) != 21 || a.learningParam() != -1) { std::printf("not learned\n"); f++; }
+        block(a, {MidiMessage::controllerEvent(1, 21, 127)});
+        if (a.apvts.getRawParameterValue("d1_volt")->load() < 0.99f) { std::printf("CC 21 did not move VOLT\n"); f++; }
+        block(a, {MidiMessage::controllerEvent(1, 21, 0)});
+        if (a.apvts.getRawParameterValue("d1_volt")->load() > 0.01f) { std::printf("CC 21 did not move VOLT back\n"); f++; }
+        a.learn(cut);                    /* a second CC, and the same CC taken over */
+        block(a, {MidiMessage::controllerEvent(3, 74, 64)});
+        a.learn(volt);
+        block(a, {MidiMessage::controllerEvent(1, 22, 10)});
+        if (a.ccFor(volt) != 22 || a.ccFor(cut) != 74) { std::printf("relearn wrong: %d %d\n", a.ccFor(volt), a.ccFor(cut)); f++; }
+        block(a, {MidiMessage::controllerEvent(1, 0, 5)});   /* bank select is never learned */
+        a.learn(cut);
+        block(a, {MidiMessage::controllerEvent(1, 0, 5)});
+        if (a.ccFor(cut) != 74) { std::printf("bank select learned\n"); f++; }
+        a.learn(-1);
+        MemoryBlock mbk;                 /* kept with the project */
+        a.getStateInformation(mbk);
+        SolarisProcessor b;
+        b.setMidiMap({});
+        b.setStateInformation(mbk.getData(), (int)mbk.getSize());
+        if (b.ccFor(volt) != 22 || b.ccFor(cut) != 74) { std::printf("not restored: %s\n", b.midiMap().toRawUTF8()); f++; }
+        b.forget(volt);
+        if (b.ccFor(volt) != -1) { std::printf("not forgotten\n"); f++; }
+        std::printf("MIDI learn: map %s, %d failures\n", a.midiMap().toRawUTF8(), f);
+        return f == 0 ? 0 : 1;
     }
     if (!std::strcmp(argv[1], "--zoom") && argc > 3) {   /* s23_panel --zoom <section> <out.png> [window scale]: a section's tab clicked */
         SolarisProcessor proc;

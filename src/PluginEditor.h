@@ -6,7 +6,7 @@
 #include "PluginProcessor.h"
 #include "ui/Sections.h"
 
-class SolarisEditor : public juce::AudioProcessorEditor, private juce::Timer, private s23::Touch
+class SolarisEditor : public juce::AudioProcessorEditor, public s23::MidiLearner, private juce::Timer, private s23::Touch
 {
 public:
     static constexpr int W = 1560, H = 1000;
@@ -20,6 +20,14 @@ public:
 private:
     void timerCallback() override;
     void touched(juce::RangedAudioParameter &) override;
+    /* MIDI learn (s23::MidiLearner) */
+    int ccFor(juce::RangedAudioParameter &) override;
+    bool isLearning(juce::RangedAudioParameter &) override;
+    void learn(juce::RangedAudioParameter *) override;
+    void forget(juce::RangedAudioParameter &) override;
+    juce::String learnText() const;      /* (the readout while learning, or just after) */
+    double learnedAt = 0.0;
+    int shownLearned = -1;
     void programMenu();
     void saveProgram();
     void finishMenu();

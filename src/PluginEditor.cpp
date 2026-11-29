@@ -40,7 +40,11 @@ struct SolarisEditor::Header : Component {
         drawButton(g, save(), false, false, true);
         drawLegend(g, "save", save().translated(0.0f, -20.0f), 10.0f);
         drawLcd(g, read());
-        if (ed.inHand) {
+        if (auto t = ed.learnText(); t.isNotEmpty()) {   /* MIDI learn: what it waits for, or what it has learned */
+            g.setFont(font(Face::mono, 14.0f));
+            g.setColour(lcdText());
+            g.drawFittedText(t, read().reduced(12.0f, 0.0f).toNearestInt(), Justification::centredLeft, 1, 0.6f);
+        } else if (ed.inHand) {
             g.setFont(font(Face::mono, 14.0f));
             g.setColour(lcdText().withAlpha(0.75f));
             g.drawText(ed.inHand->getName(40), read().reduced(12.0f, 0.0f), Justification::centredLeft, true);
@@ -307,11 +311,43 @@ void SolarisEditor::timerCallback()
     }
     /* the header: only when its program or the value in hand changes */
     int pr = proc.getCurrentProgram();
-    String key = String(pr) + proc.getProgramName(pr) + (inHand ? inHand->getName(40) + inHand->getCurrentValueAsText() : String());
+    if (proc.mapChanged.exchange(false)) {   /* a CC learned or forgotten: shown, and kept for the next instance */
+        if (int l = proc.lastLearned.exchange(-1); l >= 0) {
+            shownLearned = l;
+            learnedAt = Time::getMillisecondCounterHiRes();
+        }
+        auto f = File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("SOLARIUM-23A").getChildFile("midimap.txt");
+        f.getParentDirectory().createDirectory();
+        f.replaceWithText(proc.midiMap());
+    }
+    String key = String(pr) + proc.getProgramName(pr) + (inHand ? inHand->getName(40) + inHand->getCurrentValueAsText() : String()) + learnText();
     if (key != headerKey) {
         headerKey = key;
         header->repaint();
     }
+}
+
+int SolarisEditor::ccFor(RangedAudioParameter &p) { return proc.ccFor(sol::paramIndex(p.paramID.toRawUTF8())); }
+bool SolarisEditor::isLearning(RangedAudioParameter &p)
+{
+    int i = sol::paramIndex(p.paramID.toRawUTF8());
+    return i >= 0 && proc.learningParam() == i;
+}
+void SolarisEditor::learn(RangedAudioParameter *p)
+{
+    proc.learn(p != nullptr ? sol::paramIndex(p->paramID.toRawUTF8()) : -1);
+    shownLearned = -1;
+}
+void SolarisEditor::forget(RangedAudioParameter &p) { proc.forget(sol::paramIndex(p.paramID.toRawUTF8())); }
+
+String SolarisEditor::learnText() const
+{
+    int l = proc.learningParam();
+    if (l >= 0 && l < sol::NPARAMS)
+        return "MIDI LEARN " + String(sol::PARAMS[l].shortName).toUpperCase() + ": MOVE A KNOB";
+    if (shownLearned >= 0 && Time::getMillisecondCounterHiRes() - learnedAt < 2500.0)
+        return "CC " + String(proc.ccFor(shownLearned)) + " -> " + String(sol::PARAMS[shownLearned].shortName).toUpperCase();
+    return {};
 }
 
 void SolarisEditor::touched(RangedAudioParameter &p)
