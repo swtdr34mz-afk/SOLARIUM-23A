@@ -438,7 +438,7 @@ FxLabel::FxLabel(APVTS &s, const String &id, const String &sd, int kk)
 void FxLabel::paint(Graphics &g)
 {
     int f = jlimit(0, sol::NFX - 1, (int)std::lround(param.convertFrom0to1(param.getValue())));
-    g.setFont(font(Face::label, 9.5f));
+    g.setFont(font(Face::label, 9.5f * printScale));
     g.setColour(ink().withAlpha(0.8f));
     g.drawText(side + " " + String(sol::fxLabel(f, k)).toLowerCase(), getLocalBounds().toFloat(), Justification::centred, false);
 }
@@ -558,8 +558,8 @@ void Plates::paint(Graphics &g)
         /* the note it plays, printed under it (a tuned plate's in amber) */
         bool tuned = std::fabs(offset(i)) > 0.004f;
         g.setColour(sel ? AMBER_LED : tuned ? AMBER_LED.withAlpha(0.85f) : ink().withAlpha(0.75f));
-        g.setFont(font(Face::label, 9.5f));
-        g.drawFittedText(plateName(i), Rectangle<int>((int)p.getX() - 8, getHeight() - 14, (int)p.getWidth() + 16, 13), Justification::centred, 1, 0.7f);
+        g.setFont(font(Face::label, 9.5f * printScale));
+        g.drawFittedText(plateName(i), Rectangle<int>((int)p.getX() - 8, getHeight() - 16, (int)p.getWidth() + 16, 16), Justification::centred, 1, 0.7f);
     }
     for (int d : {-1, 1}) {
         auto a = arrow(d);
