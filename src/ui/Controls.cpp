@@ -7,24 +7,57 @@ namespace s23
 {
 using namespace juce;
 
-/* a right click: the host's menu for this parameter (MIDI learn, automation ...), never a change of its value.
-   True when the click was a right click (shown or not: either way it does nothing else) */
+/* how a control's menu is shown (the panel tool replaces it: no screen there) */
+std::function<void(PopupMenu &, Component &, std::shared_ptr<void>)> showControlMenu =
+    [](PopupMenu &m, Component &c, std::shared_ptr<void> keep) {
+        m.showMenuAsync(PopupMenu::Options().withTargetComponent(&c).withMousePosition(), [keep](int) {});
+    };
+
+/* a right click: the parameter's menu, never a change of its value. MIDI learn of the plugin's own (any host,
+   the standalone app too), a choice's list, then the host's own items for it (its MIDI learn, automation ...).
+   True when the click was a right click (it then does nothing else) */
 bool hostMenu(Component &c, const MouseEvent &e, RangedAudioParameter *param)
 {
     if (!e.mods.isPopupMenu())
         return false;
-    if (param != nullptr)
-        if (auto *ed = c.findParentComponentOfClass<AudioProcessorEditor>())
-            if (auto *ctx = ed->getHostContext())
-                if (auto menu = ctx->getContextMenuForParameter(param))
-                    menu->showNativeMenu(ed->getMouseXYRelative());
-    return true;
-}
-
-static bool inHost(Component &c)
-{
+    if (param == nullptr)
+        return true;
     auto *ed = c.findParentComponentOfClass<AudioProcessorEditor>();
-    return ed != nullptr && ed->getHostContext() != nullptr;
+    auto *ml = dynamic_cast<MidiLearner *>(ed);
+    PopupMenu m;
+    m.addSectionHeader(param->getName(40));
+    if (ml != nullptr) {
+        const bool now = ml->isLearning(*param);
+        const int cc = ml->ccFor(*param);
+        m.addItem(now ? "Cancel MIDI Learn" : cc >= 0 ? "MIDI Learn (now CC " + String(cc) + ")" : "MIDI Learn: move a knob on your controller",
+                  [ml, param, now] { ml->learn(now ? nullptr : param); });
+        if (cc >= 0)
+            m.addItem("Forget CC " + String(cc), [ml, param] { ml->forget(*param); });
+    }
+    if (auto *ch = dynamic_cast<AudioParameterChoice *>(param)) {
+        PopupMenu list;
+        for (int i = 0; i < ch->choices.size(); i++)
+            list.addItem(ch->choices[i], true, i == ch->getIndex(), [ch, i] {
+                ch->beginChangeGesture();
+                ch->setValueNotifyingHost(ch->convertTo0to1((float)i));
+                ch->endChangeGesture();
+            });
+        m.addSubMenu("Choose", list);
+    }
+    std::shared_ptr<HostProvidedContextMenu> host;
+    if (ed != nullptr)
+        if (auto *ctx = ed->getHostContext())
+            host = std::shared_ptr<HostProvidedContextMenu>(ctx->getContextMenuForParameter(param).release());
+    if (host != nullptr) {               /* the host's items, as they are (they act through the host) */
+        auto hm = host->getEquivalentPopupMenu();
+        if (hm.getNumItems() > 0) {
+            m.addSectionHeader("Host");
+            for (PopupMenu::MenuItemIterator it(hm); it.next();)
+                m.addItem(it.getItem());
+        }
+    }
+    showControlMenu(m, c, host);
+    return true;
 }
 
 static float LXf() { return -0.63f; }   /* (the light's direction, as Look.cpp's) */
@@ -97,21 +130,7 @@ void Knob::mouseEnter(const MouseEvent &e)
 
 void Knob::mouseDown(const MouseEvent &e)
 {
-    auto *ch = dynamic_cast<AudioParameterChoice *>(&param);
-    if (ch && e.mods.isPopupMenu() && !inHost(*this)) {   /* a choice, the standalone app: its list on a right click */
-        PopupMenu m;
-        for (int i = 0; i < ch->choices.size(); i++)
-            m.addItem(i + 1, ch->choices[i], true, i == ch->getIndex());
-        m.showMenuAsync(PopupMenu::Options().withTargetComponent(this), [ch](int r) {
-            if (r > 0) {
-                ch->beginChangeGesture();
-                ch->setValueNotifyingHost(ch->convertTo0to1((float)(r - 1)));
-                ch->endChangeGesture();
-            }
-        });
-        return;
-    }
-    if (hostMenu(*this, e, &param))      /* (in a host: its menu) */
+    if (hostMenu(*this, e, &param))      /* (its menu: MIDI learn, its choices, the host's items) */
         return;
     Slider::mouseDown(e);
 }

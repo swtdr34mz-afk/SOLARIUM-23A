@@ -5,6 +5,7 @@
  * own: files in Documents/SOLARIUM-23A/Presets), MIDI in (notes to the VCOs, pitch bend, the mod wheel to the
  * joystick's Y, CC 120/123), the host's tempo and position for the sequencer. */
 #pragma once
+#include <array>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
 #include "solaris.h"
@@ -78,6 +79,17 @@ public:
     std::atomic<float> uiScale{0.8f};
     std::atomic<int> uiFinish{0};            /* the panel's finish (Look.h), kept with the project */
 
+    /* MIDI learn (the plugin's own, for hosts that have none): a controller (CC 0-119) moves a parameter. Kept with
+     * the project, and the last map is what a new instance starts with. */
+    void learn(int param) { learning = param; }   /* the next CC moved is this parameter's (-1: stop learning) */
+    int learningParam() const { return learning.load(); }
+    int ccFor(int param) const;               /* its CC, or -1 */
+    void forget(int param);
+    juce::String midiMap() const;             /* "21:d1_volt 74:fl_freq ..." */
+    void setMidiMap(const juce::String &);
+    std::atomic<int> lastLearned{-1};         /* (for the panel's readout: the parameter just given a CC) */
+    std::atomic<bool> mapChanged{false};
+
 private:
     sol::Engine engine;
     std::vector<std::atomic<float> *> raw;
@@ -85,6 +97,8 @@ private:
     bool fresh = true;
     int program = 0;
     void handleMidi(const juce::MidiMessage &m);
+    std::array<std::atomic<int>, 120> ccParam;   /* CC -> parameter (-1: none) */
+    std::atomic<int> learning{-1};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SolarisProcessor)
 };

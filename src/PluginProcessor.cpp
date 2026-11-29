@@ -42,6 +42,13 @@ SolarisProcessor::SolarisProcessor()
         a = 0.0f;
     for (auto &a : voice)
         a = 0.0f;
+    for (auto &c : ccParam)
+        c = -1;
+    {                                    /* (the MIDI map last used, in any instance) */
+        auto f = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("SOLARIUM-23A").getChildFile("midimap.txt");
+        if (f.existsAsFile())
+            setMidiMap(f.loadFileAsString());
+    }
     loadUserPresets();
     setCurrentProgram(1);                /* (a program that sounds when the plugin opens) */
 }
@@ -152,6 +159,28 @@ void SolarisProcessor::handleMidi(const juce::MidiMessage &m)
         engine.allNotesOff();
     else if (m.isController()) {
         int cc = m.getControllerNumber(), v = m.getControllerValue();
+        if (cc < 120) {                  /* MIDI learn: the next CC moved belongs to the parameter waiting for one */
+            int l = learning.load();
+            if (l >= 0 && l < NPARAMS && cc != 0 && cc != 32) {   /* (bank select is never learned) */
+                for (auto &c : ccParam)
+                    if (c.load() == l)
+                        c = -1;
+                ccParam[(size_t)cc] = l;
+                learning = -1;
+                lastLearned = l;
+                mapChanged = true;
+            }
+            int p = ccParam[(size_t)cc].load();
+            if (p >= 0 && p < NPARAMS) { /* a mapped CC moves its parameter (and does nothing else) */
+                if (auto *prm = apvts.getParameter(paramId(p))) {
+                    prm->setValueNotifyingHost((float)v / 127.0f);
+                    float val = raw[(size_t)p]->load();
+                    engine.set(p, val);
+                    sent[p] = val;
+                }
+                return;
+            }
+        }
         if (cc == 1)
             engine.modWheel((float)v / 127.0f);
         else if (cc == 121) {
@@ -205,9 +234,48 @@ void SolarisProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
 }
 
 /* -------------------------------------------------------------------------------------- state --- */
+int SolarisProcessor::ccFor(int param) const
+{
+    for (int c = 0; c < 120; c++)
+        if (ccParam[(size_t)c].load() == param)
+            return c;
+    return -1;
+}
+
+void SolarisProcessor::forget(int param)
+{
+    for (auto &c : ccParam)
+        if (c.load() == param)
+            c = -1;
+    mapChanged = true;
+}
+
+juce::String SolarisProcessor::midiMap() const
+{
+    juce::StringArray a;
+    for (int c = 0; c < 120; c++)
+        if (int p = ccParam[(size_t)c].load(); p >= 0 && p < NPARAMS)
+            a.add(juce::String(c) + ":" + paramId(p));
+    return a.joinIntoString(" ");
+}
+
+void SolarisProcessor::setMidiMap(const juce::String &s)
+{
+    for (auto &c : ccParam)
+        c = -1;
+    for (auto &t : juce::StringArray::fromTokens(s, " ,;\n", ""))
+        if (t.containsChar(':')) {
+            int c = t.upToFirstOccurrenceOf(":", false, false).getIntValue();
+            int p = sol::paramIndex(t.fromFirstOccurrenceOf(":", false, false).trim().toRawUTF8());
+            if (c >= 0 && c < 120 && p >= 0)
+                ccParam[(size_t)c] = p;
+        }
+}
+
 void SolarisProcessor::getStateInformation(juce::MemoryBlock &destData)
 {
     auto state = apvts.copyState();
+    state.setProperty("midimap", midiMap(), nullptr);
     state.setProperty("program", program, nullptr);
     state.setProperty("uiScale", uiScale.load(), nullptr);
     state.setProperty("uiFinish", uiFinish.load(), nullptr);
@@ -223,6 +291,8 @@ void SolarisProcessor::setStateInformation(const void *data, int sizeInBytes)
             program = juce::jlimit(0, juce::jmax(0, programCount() - 1), (int)state.getProperty("program", 0));
             uiScale = juce::jlimit(0.5f, 1.5f, (float)state.getProperty("uiScale", 0.8f));
             uiFinish = juce::jlimit(0, 4, (int)state.getProperty("uiFinish", 0));
+            if (state.hasProperty("midimap"))   /* (older projects: the map last used stays) */
+                setMidiMap(state.getProperty("midimap").toString());
             apvts.replaceState(state);
         }
 }

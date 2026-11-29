@@ -39,6 +39,17 @@ struct Snap {
     }
 };
 
+/* the plugin's own MIDI learn, as the editor offers it to the controls' right-click menu */
+struct MidiLearner {
+    virtual ~MidiLearner() = default;
+    virtual int ccFor(juce::RangedAudioParameter &) = 0;   /* -1: none */
+    virtual bool isLearning(juce::RangedAudioParameter &) = 0;
+    virtual void learn(juce::RangedAudioParameter *) = 0;  /* nullptr: stop */
+    virtual void forget(juce::RangedAudioParameter &) = 0;
+};
+/* how a control's right-click menu is shown (the last argument kept alive until it closes) */
+extern std::function<void(juce::PopupMenu &, juce::Component &, std::shared_ptr<void>)> showControlMenu;
+
 struct Touch {
     virtual ~Touch() = default;
     virtual void touched(juce::RangedAudioParameter &) = 0;

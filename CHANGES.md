@@ -4,6 +4,10 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.5.0
+New: MIDI Learn built right into the plugin, so it works in every host (also in Unify, the standalone app, or DAWs without their own MIDI learn). Right-click a knob or switch, choose **MIDI Learn**, then move a knob on your controller. Done. The display shows what is happening. **Forget CC** in the same menu removes it again. Your mappings are saved with the project, and a new instance starts with the mappings you used last.
+The right-click menu also has your DAW's own items (its MIDI learn, automation) and, on choice knobs, the list of choices.
+
 ## 1.4.0
 Sharing sounds made easy: the SAVE window has two new buttons.
 - **Folder** opens the folder with your own presets in Explorer, Finder or the file manager.
