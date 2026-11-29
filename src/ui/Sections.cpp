@@ -106,7 +106,7 @@ void Page::paintBackground(Graphics &g, float px)
             g.setColour(ink());
             g.fillRect(rr);
             g.setColour(Colour(0xff151515));
-            g.setFont(font(Face::title, t.size));
+            g.setFont(font(Face::title, t.size * printScale));
             g.drawText(t.text, rr, Justification::centred, false);
         } else
             drawLegend(g, t.text, t.r, t.size);

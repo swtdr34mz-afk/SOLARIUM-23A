@@ -26,6 +26,9 @@ juce::Colour ink();                      /* the print: black, or white on the bl
 juce::Colour lcdText();
 
 enum class Face { label, title, logo, mono };
+/* the print's size: the desktop panel prints its legends larger than set, readable at the window's usual size (the
+ * panel is mostly shown at about 0.8 of its size); 1 for pictures made of the panel alone */
+inline float printScale = 1.0f;
 /* the fonts and pictures: held from the first editor's opening to the last one's closing */
 void acquireResources();
 void releaseResources();

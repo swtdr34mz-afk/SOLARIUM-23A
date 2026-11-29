@@ -71,6 +71,7 @@ struct SolarisEditor::Header : Component {
 
 SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), proc(p)
 {
+    s23::printScale = 1.45f;             /* (the desktop panel's print: larger, readable at the window's usual size) */
     acquireResources();
     setFinish(proc.uiFinish.load());
     setLookAndFeel(&look);

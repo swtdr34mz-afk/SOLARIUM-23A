@@ -349,7 +349,7 @@ void drawSection(Graphics &g, Rectangle<float> r, const String &title, Sec s)
     }
     if (title.isEmpty())
         return;
-    auto f = font(Face::title, 12.0f).withExtraKerningFactor(0.10f);
+    auto f = font(Face::title, 12.0f * (1.0f + (printScale - 1.0f) * 0.5f)).withExtraKerningFactor(0.10f);
     auto tab = sectionTab(r, title);
     Path p;
     p.addRoundedRectangle(tab.getX(), tab.getY(), tab.getWidth(), tab.getHeight(), 4.0f, 4.0f, true, false, false, true);
@@ -366,7 +366,7 @@ void drawSection(Graphics &g, Rectangle<float> r, const String &title, Sec s)
 
 Rectangle<float> sectionTab(Rectangle<float> r, const String &title)
 {
-    auto f = font(Face::title, 12.0f).withExtraKerningFactor(0.10f);
+    auto f = font(Face::title, 12.0f * (1.0f + (printScale - 1.0f) * 0.5f)).withExtraKerningFactor(0.10f);
     GlyphArrangement ga;
     ga.addLineOfText(f, title, 0, 0);
     float w = ga.getBoundingBox(0, -1, true).getWidth() + 20.0f + 16.0f;
@@ -881,8 +881,8 @@ void drawLcd(Graphics &g, Rectangle<float> r)
 void drawLegend(Graphics &g, const String &s, Rectangle<float> r, float size, Colour c)
 {
     g.setColour(c.isTransparent() ? ink() : c);
-    g.setFont(font(Face::label, size));
-    g.drawFittedText(s, r.toNearestInt(), Justification::centred, 2, 0.8f);
+    g.setFont(font(Face::label, size * printScale));
+    g.drawFittedText(s, r.expanded(2.0f, 3.0f).toNearestInt(), Justification::centred, 1, 0.65f);
 }
 
 void drawTag(Graphics &g, Rectangle<float> r)
