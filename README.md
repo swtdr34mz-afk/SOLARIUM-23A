@@ -101,6 +101,8 @@ Trotzdem ausführen*.
   cartridge for all 24 programs, its lamps 1-2-3 for the cartridge's programs. The joystick: drag, double-click to
   centre. The window's corner sizes it (kept with the project).
 
+- **Tooltips:** hold the mouse over a control: its name and one line on what it does. The **?** opens the manual and switches the tooltips off and on (for all swtdr34mz plugins).
+
 ## The engine
 
 `dsp/` (C++17, no dependencies): `engine.cpp` (the voices, the modulation, the mixer, the filter, the distortion),

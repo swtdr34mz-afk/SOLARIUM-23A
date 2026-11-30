@@ -4,6 +4,9 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.8.0
+New: TOOLTIPS. Hold the mouse over any knob, fader or button: its name and one line on what it does (the same words as in the new manual). New: the ? button: it opens the manual, and switches the tooltips off and on again (for all swtdr34mz plugins at once).
+
 ## 1.7.0
 New: PHONE REMOTE. Click PHONE in the bottom strip, switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets the voice mixer as faders, the holds, both filters, distortion and the Dual Effector, the joystick as two big faders, the LFOs, the light, the sequencer, POLY and the presets - for playing a drone from the couch. Nothing to install. Windows may ask once about network access: allow it for private networks.
 New: your own phone page: tap EDIT on the phone to choose what is on it - hide controls, add any other control of the plugin, move and rename them, pick knob, fader or list and make your own tabs. Saved on this computer; DEFAULT brings the original page back.

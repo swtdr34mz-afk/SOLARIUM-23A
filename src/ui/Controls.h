@@ -5,6 +5,7 @@
  * program), the touch plates, a lamp (an LED, the light sensor). Touching one reports it, for the readout. */
 #pragma once
 #include "Look.h"
+#include "../SwtdHelp.h"
 #include <array>
 #include <cmath>
 
@@ -79,6 +80,9 @@ private:
     Touch *touch;
     Snap snap;
     std::unique_ptr<APVTS::SliderAttachment> att;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = &param; f.label = legend; return f; }
 };
 
 class Switch : public juce::Component
@@ -101,6 +105,9 @@ private:
     bool down = false;
     juce::ParameterAttachment att;
     Snap snap;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = &param; f.label = legend; return f; }
 };
 
 class XYPad : public juce::Component
@@ -136,6 +143,9 @@ private:
     juce::String side;
     Touch *touch;
     juce::ParameterAttachment att;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = &param; return f; }
 };
 
 /* what X, Y or Z does on one side: follows that side's program */
@@ -150,6 +160,9 @@ public:
 
 private:
     juce::ParameterAttachment att;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = &param; return f; }
 };
 
 /* the touch plates: twelve plates from C, the octave chosen by the two buttons, each plate tuned by its PLATE

@@ -3,6 +3,7 @@
 /* The panel: every section laid out on a page of 1560 x 1000 (src/ui/Sections.cpp), scaled to the window. On top
  * the logo, the program (its list, the arrows, SAVE) and the readout of the control in hand. */
 #pragma once
+#include "TipsText.h"
 #include "PluginProcessor.h"
 #include "ui/Sections.h"
 
@@ -58,4 +59,8 @@ private:
     std::unique_ptr<juce::Component> header;
     std::unique_ptr<juce::Component> phone;
     std::vector<juce::Component *> lamps;
+private:
+/* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
+    swtd::Tips tips { this, "solaris-23", kTips };
+    swtd::HelpButton help { "solaris-23" };
 };

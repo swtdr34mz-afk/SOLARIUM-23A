@@ -138,6 +138,14 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     startTimerHz(30);
+    addAndMakeVisible(help);
+    help.place(0.618f, 0.03f, 0.016f);
+    tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
+        juce::ignoreUnused(c, pt);
+        swtd::Found f;
+        if (auto *k = dynamic_cast<s23::Knob *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<s23::Switch *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<s23::Cartridge *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<s23::FxLabel *>(&c)) f = k->tip();
+        return f;
+    });
 }
 
 SolarisEditor::~SolarisEditor()
@@ -264,6 +272,7 @@ void SolarisEditor::paint(Graphics &g)
 
 void SolarisEditor::resized()
 {
+    help.place(0.618f, 0.03f, 0.016f);
     float s = (float)getWidth() / (float)W;
     if (sized && zoomed < 0 && !frozen.isValid() && page.isVisible() && page.getWidth() > 0) {
         /* the window is being dragged larger or smaller: the panel as one picture, taken once at the size it had,
