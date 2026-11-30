@@ -26,7 +26,7 @@ juce_add_binary_data(S23PanelData SOURCES
     ${R}/res/swtdr34mz-tag.png)
 target_sources(s23_panel PRIVATE
     panel.cpp
-    ${R}/src/PluginProcessor.cpp
+    ${R}/swtd-remote/SwtdRemote.cpp ${R}/src/PluginProcessor.cpp
     ${R}/src/PluginEditor.cpp
     ${R}/src/ui/Look.cpp
     ${R}/src/ui/Controls.cpp
@@ -35,7 +35,7 @@ target_sources(s23_panel PRIVATE
     ${R}/dsp/fx.cpp
     ${R}/dsp/params.cpp
     ${R}/dsp/presets.cpp)
-target_include_directories(s23_panel PRIVATE ${R}/dsp ${R}/src ${R}/src/ui)
+target_include_directories(s23_panel PRIVATE ${R}/dsp ${R}/src ${R}/swtd-remote ${R}/src/ui)
 target_compile_definitions(s23_panel PRIVATE
     JucePlugin_Name="SOLARIUM-23A" JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=0
     JucePlugin_IsMidiEffect=0 JucePlugin_EditorRequiresKeyboardFocus=0

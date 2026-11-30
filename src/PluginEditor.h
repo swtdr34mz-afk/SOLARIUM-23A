@@ -56,5 +56,6 @@ private:
     } anim{*this};
     struct Header;
     std::unique_ptr<juce::Component> header;
+    std::unique_ptr<juce::Component> phone;
     std::vector<juce::Component *> lamps;
 };

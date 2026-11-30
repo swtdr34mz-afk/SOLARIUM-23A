@@ -66,7 +66,7 @@ juce_add_binary_data(S23Data SOURCES
     res/swtdr34mz-tag.png)
 
 target_sources(Solaris23 PRIVATE
-    src/PluginProcessor.cpp
+    swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp
     src/PluginEditor.cpp
     src/ui/Look.cpp
     src/ui/Controls.cpp
@@ -76,7 +76,7 @@ target_sources(Solaris23 PRIVATE
     dsp/params.cpp
     dsp/presets.cpp)
 
-target_include_directories(Solaris23 PRIVATE dsp src src/ui)
+target_include_directories(Solaris23 PRIVATE dsp src swtd-remote src/ui)
 
 target_compile_definitions(Solaris23 PUBLIC
     JUCE_WEB_BROWSER=0
