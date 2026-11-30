@@ -370,9 +370,11 @@ void Builder::global(R r)
 {
     const int x = r.getX(), y = r.getY();
     section(r, "KEYS  /  TUNING");
-    knob("glide", "glide", KS::slate, {x + 6, y + 22, 64, 78}, 50.0f, true);
-    knob("bend", "bend", KS::black, {x + 74, y + 22, 64, 82}, 36.0f);
-    knob("grid", "tune grid", KS::black, {x + 140, y + 22, 66, 82}, 36.0f);
+    knob("glide", "glide", KS::slate, {x + 2, y + 22, 58, 78}, 44.0f, true);
+    knob("bend", "bend", KS::black, {x + 59, y + 22, 50, 82}, 32.0f);
+    knob("grid", "tune grid", KS::black, {x + 113, y + 22, 56, 82}, 32.0f);
+    /* VCO A and B: one voice (as on the instrument) or one per key (six) */
+    sw("poly", "poly", SW::toggle, {x + 170, y + 30, 38, 66});
     text({x + 6, y + 110, 200, 24}, U("free: microtonal  ·  semi: semitones"), 9.0f);
 }
 

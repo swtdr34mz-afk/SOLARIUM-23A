@@ -172,7 +172,7 @@ int main(int argc, char **argv)
             CHECK(t[0] != 0, "%s: no text", PARAMS[i].id);
         }
     }
-    CHECK(NPARAMS == 247, "the parameters' count changed: %d (append only)", NPARAMS);
+    CHECK(NPARAMS == 248, "the parameters' count changed: %d (append only)", NPARAMS);
 
     /* no program opens a drone by itself */
     {
@@ -266,6 +266,65 @@ int main(int argc, char **argv)
             CHECK(l > 1.0 && r < l * 1e-4, "PAN 1 hard left: left %.3f right %.6f", l, r);
         else
             CHECK(r > l * 0.2, "SWIRL: the oscillator never comes right (left %.3f right %.3f)", l, r);
+    }
+
+    /* POLY: two keys held, both sound (MONO: the second takes the first's place); more keys than voices, POLY
+       switched while playing: nothing breaks */
+    {
+        auto power = [](const std::vector<float> &x, double hz, double rate) {   /* (Goertzel: one frequency's power) */
+            double w = 2.0 * 3.14159265358979 * hz / rate, c = 2.0 * std::cos(w), s1 = 0, s2 = 0;
+            for (float v : x) {
+                double s0 = v + c * s1 - s2;
+                s2 = s1;
+                s1 = s0;
+            }
+            return (s1 * s1 + s2 * s2 - c * s1 * s2) / (double)x.size();
+        };
+        double low[2] = {};
+        for (int pl = 0; pl < 2; pl++) {
+            Engine e;
+            e.prepare(48000.0);
+            for (int i = 0; i < NPARAMS; i++)
+                e.set(i, PARAMS[i].def);
+            e.set(BLEND, 0.0f);
+            e.set(VA_R, 0.1f);
+            e.set(VB_R, 0.1f);
+            e.set(GLIDE, 0.0f);
+            e.set(POLY, pl ? 1.0f : 0.0f);
+            std::vector<float> L(48000), R(48000);
+            e.noteOn(48, 0.9f);
+            e.render(L.data(), R.data(), 24000);
+            e.noteOn(55, 0.9f);            /* (C held, G added) */
+            e.render(L.data(), R.data(), 48000);
+            std::vector<float> tail(L.begin() + 12000, L.end());
+            for (float v : tail)
+                CHECK(std::isfinite(v), "POLY %d: not finite", pl);
+            low[pl] = power(tail, 440.0 * std::pow(2.0, (48 - 69 + 12 * 0) / 12.0) * 1.0, 48000.0);
+        }
+        CHECK(low[1] > low[0] * 20.0, "POLY: the first key does not go on sounding (mono %.3g, poly %.3g)", low[0], low[1]);
+        std::printf("  POLY: the held C %.1f dB louder than in MONO\n", 10.0 * std::log10(low[1] / std::fmax(low[0], 1e-20)));
+
+        Engine e;                          /* ten keys on six voices, POLY on and off while they sound */
+        e.prepare(44100.0);
+        load(e, 7);
+        e.set(POLY, 1.0f);
+        std::vector<float> L(4410), R(4410);
+        double peak = 0;
+        bool fin = true;
+        for (int k = 0; k < 40; k++) {
+            if (k < 10)
+                e.noteOn(40 + 3 * k, 0.8f);
+            if (k == 15 || k == 25)
+                e.set(POLY, k == 15 ? 0.0f : 1.0f);
+            if (k >= 30)
+                e.noteOff(40 + 3 * (k - 30));
+            e.render(L.data(), R.data(), 4410);
+            for (int i = 0; i < 4410; i++) {
+                fin = fin && std::isfinite(L[(size_t)i]) && std::isfinite(R[(size_t)i]);
+                peak = std::fmax(peak, std::fmax(std::fabs(L[(size_t)i]), std::fabs(R[(size_t)i])));
+            }
+        }
+        CHECK(fin && peak <= 1.0, "POLY: ten keys, switched: finite %d, peak %.3f", (int)fin, peak);
     }
 
     /* every program at three rates: it sounds, nothing over 1, nothing not a number */

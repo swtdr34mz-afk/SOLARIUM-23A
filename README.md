@@ -16,7 +16,7 @@ Eight voices into a stereo mixer, a dual 12 dB filter, a stereo distortion and a
   AM, a DIVIDER, NOISE into the tone, a S&H of the noise: sirens, birds, surf, wind. KEY and HOLD as above.
 - **VCO A, B:** morphing waveform (sine – triangle – saw – ramp – square – pulse), PW, TUNE (an octave), OCTAVE, SUB,
   an ADSR each (HOLD: always open; SELF-GEN: the envelope loops like an LFO), A synced to B, B's FM from A. Played by
-  the touch plates and MIDI notes (both VCOs the same note), GLIDE, BEND.
+  the touch plates and MIDI notes (both VCOs the same note), GLIDE, BEND. **POLY** (KEYS / TUNING): six voices, one per key, each with its own envelope; off: the one voice, as on the instrument.
 - **Modulation:** LFO A and B (square to triangle, x1/x6/x10), the joystick (X, Y), a 5-step sequencer (GATE per
   step, 3/4/5 STAGES, its own PULSER or the host's tempo, VCO PLAY plays the VCOs). Each source has a DEST: either filter, both, both opposed, the VCOs'
   pitch, PW, wave or FM, the chaos voices, the drones' pitch, the effector's X, Y, Z or BLEND.
