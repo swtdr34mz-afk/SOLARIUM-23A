@@ -76,6 +76,7 @@ void SolarisProcessor::setupRemote()
                              {"light_depth", "Light Depth"}, {"seq_rate", "Seq Pulser"}, {"glide", "Glide"}})
         remote.addParam(id, label, "MOTION");
     remote.addParam("seq_run", "Seq Run", "MOTION", K::toggle);
+    remote.addParam("poly", "VCO Poly", "MOTION", K::toggle);
     remote.setPresetHooks([this](int d) {
                               const int n = programCount();
                               if (n > 0)
