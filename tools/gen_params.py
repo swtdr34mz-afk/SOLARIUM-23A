@@ -149,6 +149,8 @@ for d in (1, 2, 4, 5):
 P("ORBIT_SRC", "orbit_src", "ORBIT SOURCE", "Orbit Src", "K_CH", "CH_ORBIT", default=0)
 P("ORBIT_RATE", "orbit_rate", "ORBIT RATE", "Orbit Rate", default=0.35)
 P("ORBIT_WIDTH", "orbit_width", "ORBIT WIDTH", "Orbit Width", default=0.67)
+# (appended later, v1.6: VCO A and B as six voices, one per key; off: the one voice, as on the instrument)
+P("POLY", "poly", "VCO POLY", "VCO Poly", "K_SW", default=0)
 
 ids = [r[1] for r in rows]
 assert len(ids) == len(set(ids))

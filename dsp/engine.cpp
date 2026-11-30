@@ -84,7 +84,21 @@ struct Impl {
 
     Classic cl[4];
     Chaos ch[2];
-    Vco vco[2];
+    /* VCO A and B: one voice (MONO, as on the instrument) or six (POLY: one per key). Voice 0 is the mono voice. */
+    static constexpr int NV = 6;
+    Vco vco[NV][2];
+    struct Voice {
+        int id = -1;                     /* its key (a plate's: + 128) */
+        float note = 48.0f, glide = 48.0f, vel = 1.0f;
+        bool down = false, used = false;
+        uint32_t age = 0;
+    } pv[NV];
+    bool poly = false;
+    uint32_t ageClock = 0;
+    Rng rngPoly;                         /* (the poly voices' drift: the mono voice's sound stays as it was) */
+    void syncPoly();                     /* POLY switched: the voices handed over */
+    int allocate(int id);
+    bool sounding(int v) const;
 
     /* the keys */
     int held[32] = {};                   /* (a plate's note: + 128) */
@@ -143,10 +157,21 @@ void Impl::prepare(float rate)
     for (auto &c : ch)
         c = Chaos();
     for (int i = 0; i < 2; i++) {
-        vco[i] = Vco();
-        vco[i].drift = vco[i].driftTo = (i ? -0.02f : 0.02f) + rng.bi() * 0.01f;
-        vco[i].driftClock = rng.uni();
+        vco[0][i] = Vco();
+        vco[0][i].drift = vco[0][i].driftTo = (i ? -0.02f : 0.02f) + rng.bi() * 0.01f;
+        vco[0][i].driftClock = rng.uni();
     }
+    rngPoly.seed(0x9017u);
+    for (int v = 1; v < NV; v++)          /* (each poly voice a little out of tune its own way) */
+        for (int i = 0; i < 2; i++) {
+            vco[v][i] = Vco();
+            vco[v][i].drift = vco[v][i].driftTo = rngPoly.bi() * 0.03f;
+            vco[v][i].driftClock = rngPoly.uni();
+        }
+    for (auto &x : pv)
+        x = Voice();
+    pv[0].used = true;
+    poly = false;
     for (int i = 0; i < 2; i++) {
         fx[i].prepare(sr, 0x2342u + 77u * (uint32_t)i);
         fx[i].select((int)p[i ? FXR : FXL]);
@@ -165,9 +190,61 @@ void Impl::prepare(float rate)
 
 void Impl::startEnvelopes()
 {
-    for (auto &v : vco)
-        if (!v.loop)
-            v.stage = 1;
+    for (int k = 0; k < (poly ? NV : 1); k++)   /* (POLY: every voice that has a key: the sequencer retriggers them) */
+        if (k == 0 || pv[k].used)
+            for (auto &v : vco[k])
+                if (!v.loop)
+                    v.stage = 1;
+}
+
+bool Impl::sounding(int k) const
+{
+    for (auto &v : vco[k])
+        if (v.stage != 0 || v.env > 0.0f || v.hold || v.loop)
+            return true;
+    return pv[k].down;
+}
+
+void Impl::syncPoly()
+{
+    const bool want = p[POLY] >= 0.5f;
+    if (want == poly)
+        return;
+    poly = want;
+    if (poly) {                          /* the mono voice goes on as voice 0, with its key */
+        pv[0].id = noteId;
+        pv[0].note = note;
+        pv[0].glide = glideNote;
+        pv[0].vel = vel;
+        pv[0].down = keyGate;
+        pv[0].used = true;
+        pv[0].age = ++ageClock;
+    } else {                             /* back to one voice: the others let go (they fade with their release) */
+        for (int k = 1; k < NV; k++)
+            pv[k].down = false;
+        glideNote = pv[0].glide;
+    }
+}
+
+int Impl::allocate(int id)
+{
+    for (int k = 0; k < NV; k++)         /* the same key again: its voice */
+        if (pv[k].used && pv[k].id == id)
+            return k;
+    int best = -1;
+    for (int k = 0; k < NV; k++)         /* a voice that is silent (the longest so) */
+        if (!pv[k].used || (!pv[k].down && !sounding(k)))
+            if (best < 0 || pv[k].age < pv[best].age)
+                best = k;
+    if (best < 0)
+        for (int k = 0; k < NV; k++)     /* else the oldest let go, else the oldest */
+            if (!pv[k].down && (best < 0 || pv[k].age < pv[best].age))
+                best = k;
+    if (best < 0)
+        for (int k = 0; k < NV; k++)
+            if (best < 0 || pv[k].age < pv[best].age)
+                best = k;
+    return best;
 }
 
 /* the knobs, the modulation, every coefficient: once a block */
@@ -338,44 +415,52 @@ void Impl::controls()
         v.envR = 1.0f - std::exp(-1.0f / (map::arTime(sm[b + 11]) * sr));
     }
 
-    /* VCO A, B: the keys' note (glide), bend, the sequencer, each one's octave and tune */
+    /* VCO A, B: the keys' note (glide), bend, the sequencer, each one's octave and tune (POLY: every voice its own) */
+    syncPoly();
     {
         float g = map::glide(sm[GLIDE]);
-        float target = note;
-        if (noteId >= 128) {             /* a touch plate: its own tuning (TUNE GRID SEMI: whole semitones) */
-            float off = map::bip(sm[PLATE_1 + (noteId & 127) % 12]) * 12.0f;
-            target += grid ? std::round(off) : off;
-        }
-        if (play)
-            target += (grid ? std::round(seqGlide * 24.0f) : seqGlide * 24.0f) * map::bip(sm[SEQ_DEPTH]);
-        glideNote = g < 0.001f ? target : glideNote + (1.0f - std::exp(-kb / (g * 0.35f))) * (target - glideNote);
         static const float BENDST[5] = {0.0f, 1.0f, 2.0f, 7.0f, 12.0f};
-        float common = glideNote + bendSm * BENDST[ch_(BEND)] + bus[D_VPITCH] * 12.0f;
-        for (int i = 0; i < 2; i++) {
-            Vco &v = vco[i];
-            const int b = VCO[i];
-            /* each VCO wanders a few cents on its own, so A and B never lock their phases: tuned together
-               they beat slowly instead of freezing at whatever loudness the last TUNE turn left */
-            v.driftClock += kb * (0.11f + 0.04f * (float)i);
-            if (v.driftClock >= 1.0f) {
-                v.driftClock -= 1.0f;
-                v.driftTo = rng.bi() * 0.035f;
+        for (int k = 0; k < (poly ? NV : 1); k++) {
+            if (k > 0 && !pv[k].used)
+                continue;
+            const int id = poly ? pv[k].id : noteId;
+            float target = poly ? pv[k].note : note;
+            if (id >= 128) {             /* a touch plate: its own tuning (TUNE GRID SEMI: whole semitones) */
+                float off = map::bip(sm[PLATE_1 + (id & 127) % 12]) * 12.0f;
+                target += grid ? std::round(off) : off;
             }
-            v.drift += kb * 0.25f * (v.driftTo - v.drift);
-            float n = common + (float)(ch_(b + 3) - 2) * 12.0f + map::vcoTune(sm[b + 2]) + v.drift;
-            v.inc = clampf(440.0f * fexp2((n - 69.0f) / 12.0f) / sr, 0.0f, 0.45f);
-            v.wave = clampf(sm[b] + bus[D_VWAVE] * 0.5f, 0.0f, 1.0f);
-            v.pw = clampf(0.05f + 0.9f * sm[b + 1] + bus[D_VPW] * 0.45f, 0.03f, 0.97f);
-            v.subOn = sw(b + 4) ? 1.0f : 0.0f;
-            v.a = 1.0f / (map::vcoAttack(sm[b + 5]) * sr);
-            v.d = 1.0f - std::exp(-1.0f / (map::vcoDecay(sm[b + 6]) * sr * 0.3f));
-            v.s = sm[b + 7];
-            v.r = 1.0f - std::exp(-1.0f / (map::vcoDecay(sm[b + 8]) * sr * 0.3f));
-            v.hold = sw(b + 9);
-            bool loop = sw(b + 10);
-            if (loop && !v.loop)
-                v.stage = 1;
-            v.loop = loop;
+            if (play)
+                target += (grid ? std::round(seqGlide * 24.0f) : seqGlide * 24.0f) * map::bip(sm[SEQ_DEPTH]);
+            float &gn = poly ? pv[k].glide : glideNote;
+            gn = g < 0.001f ? target : gn + (1.0f - std::exp(-kb / (g * 0.35f))) * (target - gn);
+            float common = gn + bendSm * BENDST[ch_(BEND)] + bus[D_VPITCH] * 12.0f;
+            Rng &rg = k == 0 ? rng : rngPoly;
+            for (int i = 0; i < 2; i++) {
+                Vco &v = vco[k][i];
+                const int b = VCO[i];
+                /* each VCO wanders a few cents on its own, so A and B never lock their phases: tuned together
+                   they beat slowly instead of freezing at whatever loudness the last TUNE turn left */
+                v.driftClock += kb * (0.11f + 0.04f * (float)i);
+                if (v.driftClock >= 1.0f) {
+                    v.driftClock -= 1.0f;
+                    v.driftTo = rg.bi() * 0.035f;
+                }
+                v.drift += kb * 0.25f * (v.driftTo - v.drift);
+                float n = common + (float)(ch_(b + 3) - 2) * 12.0f + map::vcoTune(sm[b + 2]) + v.drift;
+                v.inc = clampf(440.0f * fexp2((n - 69.0f) / 12.0f) / sr, 0.0f, 0.45f);
+                v.wave = clampf(sm[b] + bus[D_VWAVE] * 0.5f, 0.0f, 1.0f);
+                v.pw = clampf(0.05f + 0.9f * sm[b + 1] + bus[D_VPW] * 0.45f, 0.03f, 0.97f);
+                v.subOn = sw(b + 4) ? 1.0f : 0.0f;
+                v.a = 1.0f / (map::vcoAttack(sm[b + 5]) * sr);
+                v.d = 1.0f - std::exp(-1.0f / (map::vcoDecay(sm[b + 6]) * sr * 0.3f));
+                v.s = sm[b + 7];
+                v.r = 1.0f - std::exp(-1.0f / (map::vcoDecay(sm[b + 8]) * sr * 0.3f));
+                v.hold = sw(b + 9);
+                bool loop = sw(b + 10);
+                if (loop && !v.loop)
+                    v.stage = 1;
+                v.loop = loop;
+            }
         }
     }
     gateNow = keyGate || seqGate;
@@ -503,12 +588,19 @@ void Impl::block()
             vs[CHAOS_MIX[c]] = v.lp * 0.3f * e;
             level[CHAOS_MIX[c]] = e;
         }
-        /* VCO B, then A (synced to B), then B's FM from A */
-        for (int j = 1; j >= 0; j--) {
-            Vco &v = vco[j];
+        /* VCO B, then A (synced to B), then B's FM from A; POLY: each voice so, all summed */
+        float sumA = 0.0f, sumB = 0.0f, levA = 0.0f, levB = 0.0f;
+        for (int k = 0; k < (poly ? NV : 1); k++) {
+          if (k > 0 && !(pv[k].used && sounding(k)))
+              continue;
+          Vco(&vp)[2] = vco[k];
+          const bool gate = poly ? (pv[k].down || (seqGate && pv[k].used)) : gateNow;
+          const float vvel = poly ? pv[k].vel : vel;
+          for (int j = 1; j >= 0; j--) {
+            Vco &v = vp[j];
             float inc = v.inc;
             if (j == 1)
-                inc = clampf(inc * (1.0f + sm[VB_FM] * 2.5f * vco[0].out), 0.0f, 0.45f);
+                inc = clampf(inc * (1.0f + sm[VB_FM] * 2.5f * vp[0].out), 0.0f, 0.45f);
             v.ph += inc;
             v.wrapped = false;
             if (v.ph >= 1.0f) {
@@ -516,8 +608,8 @@ void Impl::block()
                 v.wrapped = true;
                 v.sub = -v.sub;
             }
-            if (j == 0 && sm[VA_SYNC] >= 0.5f && vco[1].wrapped) {
-                v.ph = vco[1].ph * (inc / (vco[1].inc > 1e-6f ? vco[1].inc : 1e-6f));
+            if (j == 0 && sm[VA_SYNC] >= 0.5f && vp[1].wrapped) {
+                v.ph = vp[1].ph * (inc / (vp[1].inc > 1e-6f ? vp[1].inc : 1e-6f));
                 if (v.ph >= 1.0f)
                     v.ph -= std::floor(v.ph);
             }
@@ -564,7 +656,7 @@ void Impl::block()
                     }
                 }
             } else {
-                if (!gateNow && (v.stage == 1 || v.stage == 2 || v.stage == 3))
+                if (!gate && (v.stage == 1 || v.stage == 2 || v.stage == 3))
                     v.stage = 4;
                 switch (v.stage) {
                 case 1:
@@ -593,10 +685,22 @@ void Impl::block()
                     break;
                 }
             }
-            float e = v.hold ? 1.0f : v.env * (0.65f + 0.35f * vel);
-            vs[j ? M_VB : M_VA] = (o * 0.42f + v.sub * v.subOn * 0.3f) * e;
-            level[j ? M_VB : M_VA] = e;
+            float e = v.hold ? 1.0f : v.env * (0.65f + 0.35f * vvel);
+            float out = (o * 0.42f + v.sub * v.subOn * 0.3f) * e;
+            if (j) {
+                sumB += out;
+                levB = std::fmax(levB, e);
+            } else {
+                sumA += out;
+                levA = std::fmax(levA, e);
+            }
+          }
         }
+        const float pg = poly ? 0.7f : 1.0f;   /* (six voices together: a little lower each) */
+        vs[M_VA] = sumA * pg;
+        vs[M_VB] = sumB * pg;
+        level[M_VA] = levA;
+        level[M_VB] = levB;
         /* the mixer */
         float l = 0.0f, r = 0.0f;
         for (int m = 0; m < 8; m++) {
@@ -697,7 +801,23 @@ void Engine::noteOn(int note, float vel, bool plate)
     d->vel = clampf(vel, 0.0f, 1.0f);
     d->keyGate = true;
     d->gateNow = true;
-    d->startEnvelopes();
+    d->syncPoly();
+    if (!d->poly) {
+        d->startEnvelopes();
+        return;
+    }
+    int k = d->allocate(id);              /* POLY: the key's own voice */
+    auto &x = d->pv[k];
+    if (!x.used)
+        x.glide = (float)(id & 127);
+    x.id = id;
+    x.note = (float)(id & 127);
+    x.vel = d->vel;
+    x.down = x.used = true;
+    x.age = ++d->ageClock;
+    for (auto &v : d->vco[k])
+        if (!v.loop)
+            v.stage = 1;
 }
 
 void Engine::noteOff(int note, bool plate)
@@ -715,21 +835,27 @@ void Engine::noteOff(int note, bool plate)
         d->note = (float)(d->noteId & 127);
     } else
         d->keyGate = false;
+    for (auto &x : d->pv)                 /* (POLY: the key's voice lets go) */
+        if (x.down && x.id == id)
+            x.down = false;
 }
 
 void Engine::allNotesOff()
 {
     d->nHeld = 0;
     d->keyGate = false;
+    for (auto &x : d->pv)
+        x.down = false;
 }
 
 void Engine::panic()
 {
     allNotesOff();
-    for (auto &v : d->vco) {
-        v.env = 0.0f;
-        v.stage = 0;
-    }
+    for (auto &vv : d->vco)
+        for (auto &v : vv) {
+            v.env = 0.0f;
+            v.stage = 0;
+        }
     for (auto &c : d->cl)
         c.env.v = 0.0f;
     for (auto &c : d->ch)

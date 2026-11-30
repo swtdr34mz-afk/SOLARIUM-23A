@@ -4,6 +4,10 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.6.0
+New: **POLY**. A switch in KEYS / TUNING turns VCO A and B into six voices, one per key, each with its own envelope, glide and a little analog drift of its own. Play chords, or let notes ring on while you play the next. Off (the default) is the one voice as before, as on the original instrument, so your projects and patches sound exactly as they did.
+Thanks to PEZ Sessions for the idea.
+
 ## 1.5.2
 <!-- no-announce -->
 New: a Mac installer (.pkg). Double-click it and the VST3, the AU and the standalone app go into the right folders - no copying and no Terminal (xattr) step any more. The first time, macOS asks once: System Settings -> Privacy & Security -> Open Anyway. Under Customize you can leave parts out.
