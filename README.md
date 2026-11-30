@@ -114,6 +114,7 @@ and the CPU (about 2 % of a core per instance on a desktop).
 **PHONE** (in the bottom strip, beside the model line): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets the voice mixer as faders and the holds of all drones and both VCOs, both filters, distortion, the Dual Effector's X / Y / Z and blend, the joystick (X and Y as big faders), the LFOs, the light, the sequencer (run, pulser), glide and the presets (< >).
 Nothing to install; *New link* makes old codes stop working. Windows may ask once about network access: allow it for
 private networks.
+**EDIT** on the phone makes it your own page: hide controls, add any other control of the plugin, move and rename them, pick knob / fader / list and make your own tabs (saved on this computer; **DEFAULT** brings the original back).
 
 ## Build
 
