@@ -109,6 +109,12 @@ seconds, so it sounds the same at any sample rate and any buffer size. `tests/en
 at three rates, every buffer size bit for bit, every parameter swept, every effect at its ends, all at once at full,
 and the CPU (about 2 % of a core per instance on a desktop).
 
+## Phone remote
+
+**PHONE** (in the bottom strip, beside the model line): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets the voice mixer as faders and the holds of all drones and both VCOs, both filters, distortion, the Dual Effector's X / Y / Z and blend, the joystick (X and Y as big faders), the LFOs, the light, the sequencer (run, pulser), glide and the presets (< >).
+Nothing to install; *New link* makes old codes stop working. Windows may ask once about network access: allow it for
+private networks.
+
 ## Build
 
 CMake 3.22 and a C++17 compiler (Visual Studio 2022, Xcode). JUCE 8.0.9 is fetched by CMake.

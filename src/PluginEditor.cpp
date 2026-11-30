@@ -117,6 +117,10 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
     header = std::make_unique<Header>(*this);
     header->setBounds(0, 0, W, 60);
     page.addAndMakeVisible(*header);
+    /* PHONE: the phone remote's QR code, in the bottom strip beside the model line */
+    phone = proc.remote.makeButton(juce::Colour(0xffe2d6b8), juce::Colour(0xff232120));
+    phone->setBounds(372, 967, 92, 24);
+    page.addAndMakeVisible(*phone);
     makeShade();                         /* (the section zoom's veil, hidden until a section is zoomed) */
     page.onSection = [this](int i) { zoomTo(i); };
     for (auto *c : page.getChildren())
@@ -140,6 +144,7 @@ SolarisEditor::~SolarisEditor()
 {
     stopTimer();
     page.removeChildComponent(header.get());   /* (the header is the editor's own; the page deletes the rest) */
+    page.removeChildComponent(phone.get());    /* (so is PHONE) */
     page.deleteAllChildren();
     setLookAndFeel(nullptr);
     look.setDefaultSansSerifTypeface(nullptr);

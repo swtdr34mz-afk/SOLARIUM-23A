@@ -9,6 +9,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
 #include "solaris.h"
+#include "SwtdRemote.h"
 
 class SolarisProcessor : public juce::AudioProcessor
 {
@@ -99,6 +100,13 @@ private:
     void handleMidi(const juce::MidiMessage &m);
     std::array<std::atomic<int>, 120> ccParam;   /* CC -> parameter (-1: none) */
     std::atomic<int> learning{-1};
+
+public:
+    /* the phone remote (swtd-remote/): the main controls from a phone on the Wi-Fi */
+    swtd::remote::Remote remote{"SOLARIUM-23A", juce::Colour(0xffffa531), this};
+
+private:
+    void setupRemote();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SolarisProcessor)
 };

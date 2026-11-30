@@ -51,7 +51,40 @@ SolarisProcessor::SolarisProcessor()
     }
     loadUserPresets();
     setCurrentProgram(1);                /* (a program that sounds when the plugin opens) */
+    setupRemote();
 }
+
+/* the phone remote: for a drone, the mixer's faders and the drones' holds, the filters and effects, the joystick,
+ * the LFOs and the sequencer, and the presets (< >) */
+void SolarisProcessor::setupRemote()
+{
+    using K = swtd::remote::Kind;
+    for (auto [id, label] : {std::pair{"d1_vol", "Drone 1"}, {"d2_vol", "Drone 2"}, {"d3_vol", "Drone 3"}, {"d4_vol", "Drone 4"},
+                             {"d5_vol", "Drone 5"}, {"d6_vol", "Drone 6"}, {"va_vol", "VCO A"}, {"vb_vol", "VCO B"}})
+        remote.addParam(id, label, "MIXER", K::fader);
+    for (auto [id, label] : {std::pair{"d1_hold", "Hold 1"}, {"d2_hold", "Hold 2"}, {"d3_hold", "Hold 3"}, {"d4_hold", "Hold 4"},
+                             {"d5_hold", "Hold 5"}, {"d6_hold", "Hold 6"}, {"va_hold", "Hold A"}, {"vb_hold", "Hold B"}})
+        remote.addParam(id, label, "HOLD", K::toggle);
+    for (auto [id, label] : {std::pair{"fl_freq", "Filter L"}, {"fl_res", "Reso L"}, {"fr_freq", "Filter R"}, {"fr_res", "Reso R"},
+                             {"dist", "Dist"}, {"gain", "Dist Gain"}, {"fx_x", "Effect X"}, {"fx_y", "Effect Y"}, {"fx_z", "Effect Z"},
+                             {"blend", "Blend"}, {"volume", "Volume"}})
+        remote.addParam(id, label, "FILTER / FX");
+    remote.addParam("f_link", "Filter Link", "FILTER / FX", K::toggle);
+    remote.addParam("joy_x", "Joystick X", "JOYSTICK", K::hfader);
+    remote.addParam("joy_y", "Joystick Y", "JOYSTICK", K::hfader);
+    for (auto [id, label] : {std::pair{"la_rate", "LFO A Rate"}, {"la_depth", "LFO A Depth"}, {"lb_rate", "LFO B Rate"}, {"lb_depth", "LFO B Depth"},
+                             {"light_depth", "Light Depth"}, {"seq_rate", "Seq Pulser"}, {"glide", "Glide"}})
+        remote.addParam(id, label, "MOTION");
+    remote.addParam("seq_run", "Seq Run", "MOTION", K::toggle);
+    remote.setPresetHooks([this](int d) {
+                              const int n = programCount();
+                              if (n > 0)
+                                  setCurrentProgram((juce::jlimit(0, n - 1, program) + d + n) % n);
+                          },
+                          [this] { return getProgramName(program); });
+    remote.start();
+}
+
 
 /* ----------------------------------------------------------------------------------- programs --- */
 juce::File SolarisProcessor::presetFolder()
