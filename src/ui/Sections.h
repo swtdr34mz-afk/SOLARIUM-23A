@@ -67,6 +67,7 @@ struct Builder {
     void text(juce::Rectangle<int> r, const juce::String &t, float size = 10.5f, bool vertical = false);
     void dots(float x0, float y0, float x1, float y1);
     Knob *knob(const char *id, const juce::String &legend, KS s, juce::Rectangle<int> r, float size = 0.0f, bool ticks = false);
+    Knob *fader(const char *id, const juce::String &legend, juce::Rectangle<int> r);
     Switch *sw(const char *id, const juce::String &legend, SW s, juce::Rectangle<int> r);
 
     void classic(int drone, juce::Rectangle<int> r);          /* DRONE 1, 2, 4, 5: 300 x 290 */

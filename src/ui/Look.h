@@ -50,7 +50,9 @@ const juce::Image &coatTile(float pixelsPerUnit);   /* the coat's relief, made f
 void drawScrew(juce::Graphics &, juce::Point<float> c, float r);
 void drawSection(juce::Graphics &, juce::Rectangle<float> r, const juce::String &title, Sec s);
 juce::Rectangle<float> sectionTab(juce::Rectangle<float> r, const juce::String &title);   /* its name tab (click: zoom) */
-void drawKnob(juce::Graphics &, juce::Rectangle<float> r, float pos, KS style, bool bipolar, bool ticks);
+void drawKnob(juce::Graphics &, juce::Rectangle<float> r, float pos, KS style, bool bipolar, bool ticks, bool choice = false,
+              juce::uint32 seed = 0);   /* choice: a chicken-head; seed: this knob's own little differences */
+void drawFader(juce::Graphics &, juce::Rectangle<float> r, float pos, juce::uint32 seed = 0);
 void drawToggle(juce::Graphics &, juce::Rectangle<float> r, bool up);
 void drawButton(juce::Graphics &, juce::Rectangle<float> r, bool on, bool down, bool lens);
 void drawDroneKey(juce::Graphics &, juce::Rectangle<float> r, bool on, bool down);

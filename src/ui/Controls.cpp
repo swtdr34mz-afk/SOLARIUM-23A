@@ -108,8 +108,15 @@ void Knob::paint(Graphics &g)
 
 void Knob::paintFace(Graphics &g)
 {
-    drawKnob(g, knobArea(), param.getValue(), style, bipolar, ticks);
+    const uint32 seed = (uint32)param.paramID.hashCode();   /* (its own small differences, the same every time) */
     auto r = getLocalBounds().toFloat();
+    if (fader) {                         /* a fader: the whole height but its name */
+        drawFader(g, r.withTrimmedBottom(legend.isNotEmpty() ? 13.0f : 0.0f), param.getValue(), seed);
+        if (legend.isNotEmpty())
+            drawLegend(g, legend, r.removeFromBottom(13.0f), 10.5f);
+        return;
+    }
+    drawKnob(g, knobArea(), param.getValue(), style, bipolar, ticks, dynamic_cast<AudioParameterChoice *>(&param) != nullptr, seed);
     if (legend.isNotEmpty())
         drawLegend(g, legend, r.removeFromBottom(13.0f), 10.5f);
     if (showValue) {
