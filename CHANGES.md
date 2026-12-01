@@ -6,6 +6,9 @@ downloads are built into it, and the website and the Discord post follow.
 
 
 
+
+## 1.9.2
+New toggle switches: real 3D chrome toggles (from HEXENKESSEL) - washer, hex nut, threaded bushing and a polished bat, traced pixel by pixel with soft shadows and reflections. A little larger, and easy to read both up and down.
 ## 1.9.1
 Photorealistic knobs: every cap is now lit pixel by pixel like a real object - the knurl's diamonds catch the lamp, the polished edge gleams, the spun faces show the lathe's bow-tie of light, the rubber stays matt and the bakelite chicken-heads shine like old plastic.
 Drawn on all CPU cores, sharp at any window size.
