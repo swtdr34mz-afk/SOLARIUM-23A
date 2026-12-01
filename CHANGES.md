@@ -6,6 +6,10 @@ downloads are built into it, and the website and the Discord post follow.
 
 
 
+
+## 1.9.3
+New toggle switches: real 3D chrome toggles (from HEXENKESSEL) - washer, hex nut, threaded bushing and a polished bat, traced pixel by pixel with soft shadows and reflections. A little larger, and easy to read both up and down.
+
 ## 1.9.2
 - Fix: the window no longer opens larger than your screen. A fresh install (or a size kept from a bigger screen) now opens at most about 86 % of the screen wide and 78 % high, so the title bar and the resize corner stay in reach - e.g. in Cubase. (Thanks jptoojptoo for the report!)
 
