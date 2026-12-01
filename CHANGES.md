@@ -6,6 +6,9 @@ downloads are built into it, and the website and the Discord post follow.
 
 
 
+## 1.9.2
+- Fix: the window no longer opens larger than your screen. A fresh install (or a size kept from a bigger screen) now opens at most about 86 % of the screen wide and 78 % high, so the title bar and the resize corner stay in reach - e.g. in Cubase. (Thanks jptoojptoo for the report!)
+
 ## 1.9.1
 Photorealistic knobs: every cap is now lit pixel by pixel like a real object - the knurl's diamonds catch the lamp, the polished edge gleams, the spun faces show the lathe's bow-tie of light, the rubber stays matt and the bakelite chicken-heads shine like old plastic.
 Drawn on all CPU cores, sharp at any window size.
