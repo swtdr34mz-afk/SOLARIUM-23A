@@ -8,6 +8,8 @@
  * it stays sharp at any size; the coat is made for the pixel density it is shown at. One light, from the upper left,
  * for everything. Every wear mark comes from a fixed seed: the same panel every time. */
 #include "Look.h"
+#include <thread>
+#include <vector>
 #include "BinaryData.h"
 #include <atomic>
 #include <map>
@@ -602,6 +604,340 @@ void chickenHead(Graphics &g, Point<float> c, float R, float ang, Random &rnd)
 }
 } // namespace
 
+/* ---------------------------------------------------------------------------------- the shader --- */
+/* Photorealistic caps (1.9.1): every knob is a height field (the knurl, the turned edge, the face, the engraving),
+   its normals lit pixel by pixel - the lamp up and left, a soft studio around it mirrored in the metal - and drawn
+   at the screen's own pixel density (twice over for the small ones, then shrunk: no shimmering knurl). */
+namespace
+{
+struct V3 {
+    float x, y, z;
+};
+inline V3 nrm3(V3 v)
+{
+    float l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    return l > 1e-9f ? V3{v.x / l, v.y / l, v.z / l} : V3{0.0f, 0.0f, 1.0f};
+}
+inline float dot3(V3 a, V3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float sstep(float a, float b, float x)
+{
+    float t = jlimit(0.0f, 1.0f, (x - a) / (b - a));
+    return t * t * (3.0f - 2.0f * t);
+}
+
+struct Mat {
+    float r, g, b;                       /* the colour (0..1, linear-ish) */
+    float metal, rough, spec;            /* metal: its reflection takes the colour; rough: how blurred */
+    float aniso = 0.0f, phi = 0.0f;      /* spun metal: the light in a streak through the centre (phi: the pixel's angle) */
+};
+
+/* what a reflected ray sees: the lamp (small, hot), a big soft window around it, the dim room, the dark floor */
+inline float studio(V3 R, float rough)
+{
+    static const V3 L = nrm3({LX, LY, LZ});
+    const float c = jmax(0.0f, dot3(R, L));
+    const float lamp = std::pow(c, 40.0f + 400.0f * (1.0f - rough)) * (5.0f - 3.5f * rough) + std::pow(c, 12.0f) * 0.7f;
+    const float up = -R.y, fwd = R.z;
+    /* the room: a bright ceiling, a darker band at eye height, the dark floor - the contrast metal is read by */
+    const float ceiling = 0.10f + 0.62f * sstep(-0.15f, 0.75f, up * 0.85f + fwd * 0.35f);
+    const float floor = 0.05f * sstep(0.2f, 0.8f, -up);
+    /* a tall soft-box to the left, its edge sharp on polished metal, soft on satin */
+    const float bw = 0.03f + 0.12f * rough;
+    const float box = std::exp(-((R.x + 0.42f) * (R.x + 0.42f)) / bw) * sstep(-0.1f, 0.5f, fwd) * 0.55f;
+    const float room = ceiling + floor + box;
+    return lamp + room * (1.0f - 0.35f * rough) + 0.18f * rough;
+}
+
+/* one pixel's colour: the surface's normal and material under the lamp and the studio */
+inline void shade(V3 N, const Mat &m, float ao, float &orr, float &og, float &ob)
+{
+    static const V3 L = nrm3({LX, LY, LZ});
+    static const V3 H = nrm3({LX, LY, LZ + 1.0f});
+    const float ndl = jmax(0.0f, dot3(N, L));
+    const float shin = 2.0f / jmax(0.004f, m.rough * m.rough);
+    const float sp = std::pow(jmax(0.0f, dot3(N, H)), jmin(shin, 2000.0f)) * m.spec * (shin + 8.0f) / 60.0f;
+    const V3 R{2.0f * N.z * N.x, 2.0f * N.z * N.y, 2.0f * N.z * N.z - 1.0f};
+    const float env = studio(R, m.rough);
+    const float fres = 0.04f + 0.96f * std::pow(1.0f - jmax(0.0f, N.z), 5.0f);
+    const float dif = 0.10f + 0.9f * ndl;
+    float cr, cg, cb;
+    if (m.metal > 0.5f) {                /* metal: the room in the colour of the metal */
+        float e = env * 0.95f + sp * 0.8f;
+        if (m.aniso > 0.0f) {            /* spun: the lamp drawn out into a bow-tie through the centre */
+            float sd = std::sin(m.phi - LANG);
+            e += m.aniso * (std::exp(-sd * sd / 0.012f) * 1.1f + std::exp(-sd * sd / 0.12f) * 0.35f);
+        }
+        cr = m.r * e;
+        cg = m.g * e;
+        cb = m.b * e;
+    } else {                             /* paint, rubber, bakelite: its colour lit, the room mirrored white in its gloss */
+        float w = (fres * env + sp) * (1.0f - m.rough * 0.6f);
+        cr = m.r * dif + w;
+        cg = m.g * dif + w;
+        cb = m.b * dif + w;
+    }
+    orr = cr * ao;
+    og = cg * ao;
+    ob = cb * ao;
+}
+
+inline uint8 to8(float v)
+{
+    v = jlimit(0.0f, 1.0f, v);
+    return (uint8)(std::pow(v, 1.0f / 1.6f) * 255.0f + 0.5f);   /* (a soft tone curve: the metal's range kept) */
+}
+
+float physicalScale(Graphics &g) { return jlimit(1.0f, 8.0f, (float)g.getInternalContext().getPhysicalPixelScaleFactor()); }
+
+/* a square image of the knob, half-size `half` (in knob radii), at `px` pixels per radius; f(u, v) -> height and
+   material; the alpha from `cover` (u, v) */
+template <class HeightFn, class MatFn, class CoverFn>
+Image renderCap(float half, int px, HeightFn height, MatFn material, CoverFn cover)
+{
+    const int n = jmax(4, (int)std::ceil(half * 2.0f * (float)px));
+    Image im(Image::ARGB, n, n, true);
+    Image::BitmapData bd(im, Image::BitmapData::writeOnly);
+    const float e = 0.6f / (float)px;    /* (the step for the normals: about half a pixel) */
+    auto rows = [&](int yFrom, int yTo) {
+    for (int y = yFrom; y < yTo; y++)
+        for (int x = 0; x < n; x++) {
+            const float u = ((float)x + 0.5f) / (float)px - half, v = ((float)y + 0.5f) / (float)px - half;
+            const float a = cover(u, v);
+            if (a <= 0.0f)
+                continue;
+            float ao = 1.0f;
+            const float hx = height(u + e, v, ao) - height(u - e, v, ao), hy = height(u, v + e, ao) - height(u, v - e, ao);
+            ao = 1.0f;
+            height(u, v, ao);
+            const V3 N = nrm3({-hx / (2.0f * e), -hy / (2.0f * e), 1.0f});
+            float r, g, b;
+            shade(N, material(u, v), ao, r, g, b);
+            PixelARGB p;
+            p.setARGB((uint8)(jlimit(0.0f, 1.0f, a) * 255.0f + 0.5f), to8(r), to8(g), to8(b));
+            p.premultiply();
+            *reinterpret_cast<PixelARGB *>(bd.getPixelPointer(x, y)) = p;
+        }
+    };
+    /* the rows shared out over the cores (a large knob alone is a few hundred thousand pixels at 8K) */
+    const int cores = jlimit(1, 16, (int)std::thread::hardware_concurrency());
+    if (n * n < 1500 || cores == 1)
+        rows(0, n);
+    else {
+        std::vector<std::thread> th;
+        for (int k = 0; k < cores; k++)
+            th.emplace_back(rows, n * k / cores, n * (k + 1) / cores);
+        for (auto &t : th)
+            t.join();
+    }
+    return im;
+}
+
+inline float segDist(float u, float v, float ax, float ay, float bx, float by)
+{
+    float dx = bx - ax, dy = by - ay, t = jlimit(0.0f, 1.0f, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy + 1e-9f));
+    float px = ax + t * dx - u, py = ay + t * dy - v;
+    return std::sqrt(px * px + py * py);
+}
+
+/* machined aluminium: knurl, turned edge, anodised face, engraved pointer */
+void aluCap(Graphics &g, Point<float> c, float R, float ang, KS style, Random &rnd)
+{
+    const Alu al = aluOf(style);
+    const float sc = physicalScale(g), rpx = R * sc;
+    const int ss = rpx < 40.0f ? 2 : 1;
+    const int px = jmax(8, (int)std::lround(rpx * (float)ss));
+    const float rF = 0.70f, rB = 0.82f;
+    const int knurls = jlimit(28, 96, (int)(rpx * 1.5f)) & ~1;
+    const float tint = rnd.nextFloat() * 0.06f - 0.03f, rough = 0.22f + 0.12f * rnd.nextFloat(), turn = rnd.nextFloat() * 6.283f;
+    const float wear = rnd.nextFloat();
+    const float ux = std::sin(ang), uy = -std::cos(ang);   /* the pointer's direction (0 = up) */
+    struct Sc {
+        float ax, ay, bx, by;
+    } scr[3];
+    for (auto &s : scr) {                /* a few scratches through the anodising */
+        float a = rnd.nextFloat() * 6.283f, rr = rnd.nextFloat() * rF * 0.8f, b = rnd.nextFloat() * 6.283f, len = 0.08f + 0.25f * rnd.nextFloat();
+        s = {std::cos(a) * rr, std::sin(a) * rr, std::cos(a) * rr + std::cos(b) * len, std::sin(a) * rr + std::sin(b) * len};
+    }
+    auto height = [&](float u, float v, float &ao) {
+        const float r = std::sqrt(u * u + v * v), th = std::atan2(v, u) - ang + turn;
+        if (r < rF) {
+            float h = 1.0f + 0.05f * (1.0f - r * r / (rF * rF));   /* (a whisper of a dome: the lamp sits in it) */
+            float d = segDist(u, v, ux * rF * 0.30f, uy * rF * 0.30f, ux * rF * 0.93f, uy * rF * 0.93f);
+            float w = rF * 0.055f;
+            if (d < w * 1.6f) {          /* the engraving: a V-groove */
+                float k = 1.0f - sstep(w * 0.6f, w * 1.6f, d);
+                h -= 0.035f * k;
+                ao *= 1.0f - 0.25f * k;
+            }
+            return h;
+        }
+        if (r < rB)                      /* the turned edge, a polished chamfer */
+            return 1.0f - 0.16f * (r - rF) / (rB - rF);
+        float t = (r - rB) / (1.0f - rB);
+        float base = 0.84f - 0.18f * t - 0.7f * std::pow(sstep(0.8f, 1.0f, t), 2.0f);   /* (rounding off at the rim) */
+        float a1 = std::sin((float)knurls * 0.5f * th + 26.0f * r), a2 = std::sin((float)knurls * 0.5f * th - 26.0f * r);
+        float k = std::fabs(a1) * std::fabs(a2);   /* the diamonds */
+        ao *= 0.45f + 0.55f * std::sqrt(k);
+        return base + 0.06f * std::sqrt(k);
+    };
+    const Colour fc = al.face;
+    auto material = [&](float u, float v) -> Mat {
+        const float r = std::sqrt(u * u + v * v);
+        const float m = 0.72f + tint;
+        if (r >= rF)
+            return {m, m * 0.995f, m * 0.98f, 1.0f, r < rB ? 0.06f : rough, 1.0f};
+        float d = segDist(u, v, ux * rF * 0.30f, uy * rF * 0.30f, ux * rF * 0.93f, uy * rF * 0.93f);
+        if (d < rF * 0.05f)              /* the paint in the groove (a little worn off at the tip) */
+            return {al.line.getFloatRed(), al.line.getFloatGreen() * (r > rF * 0.85f ? 0.9f : 1.0f), al.line.getFloatBlue(), 0.0f, 0.45f, 0.25f};
+        for (int i = 0; i < (wear > 0.5f ? 2 : 1); i++)   /* a scratch or two: bare metal shows, faintly */
+            if (segDist(u, v, scr[i].ax, scr[i].ay, scr[i].bx, scr[i].by) < 0.004f)
+                return {0.42f, 0.42f, 0.41f, 1.0f, 0.3f, 0.6f};
+        /* anodised and spun: the dye over turned metal - a coloured satin with the lathe's bow-tie of light */
+        Mat f{fc.getFloatRed() * 1.25f + 0.015f, fc.getFloatGreen() * 1.25f + 0.015f, fc.getFloatBlue() * 1.25f + 0.015f, 1.0f, 0.42f + 0.08f * wear, 0.7f};
+        f.aniso = 0.55f;
+        f.phi = std::atan2(v, u);
+        return f;
+    };
+    auto cover = [&](float u, float v) { return jlimit(0.0f, 1.0f, (1.0f - std::sqrt(u * u + v * v)) * (float)px + 0.5f); };
+    softShadow(g, c, R * 0.92f, R * 1.42f, 0.6f, {R * 0.11f, R * 0.18f});
+    softShadow(g, c, R * 0.98f, R * 1.07f, 0.9f, {R * 0.02f, R * 0.04f});
+    Image im = renderCap(1.0f, px, height, material, cover);
+    Graphics::ScopedSaveState st(g);
+    g.setImageResamplingQuality(Graphics::highResamplingQuality);
+    g.drawImage(im, Rectangle<float>(R * 2.0f, R * 2.0f).withCentre(c));
+}
+
+/* soft rubber: a matt dome, ribs round its side, a bone dot */
+void rubberCap(Graphics &g, Point<float> c, float R, float ang, Random &rnd)
+{
+    const float sc = physicalScale(g), rpx = R * sc;
+    const int ss = rpx < 40.0f ? 2 : 1;
+    const int px = jmax(8, (int)std::lround(rpx * (float)ss));
+    const int ribs = jlimit(16, 40, (int)(rpx * 1.2f));
+    const float shade0 = 0.085f + 0.02f * rnd.nextFloat();
+    const float dx = std::sin(ang) * 0.6f, dy = -std::cos(ang) * 0.6f, ds = 0.17f;
+    auto height = [&](float u, float v, float &ao) {
+        const float r = std::sqrt(u * u + v * v), th = std::atan2(v, u) - ang;
+        if (r < 0.78f) {
+            float h = 1.0f - 0.18f * r * r;
+            float dd = std::sqrt((u - dx) * (u - dx) + (v - dy) * (v - dy));
+            if (dd < ds)                 /* the dot: a little proud of the rubber */
+                h += 0.012f * (1.0f - sstep(ds * 0.7f, ds, dd));
+            return h;
+        }
+        float t = (r - 0.78f) / 0.22f;
+        float rib = std::cos((float)ribs * th);
+        ao *= 0.7f + 0.3f * (0.5f + 0.5f * rib);
+        return 0.89f - 0.25f * t - 0.6f * std::pow(sstep(0.7f, 1.0f, t), 2.0f) + 0.03f * rib;
+    };
+    auto material = [&](float u, float v) -> Mat {
+        float dd = std::sqrt((u - dx) * (u - dx) + (v - dy) * (v - dy));
+        if (dd < ds)
+            return {0.84f, 0.80f, 0.70f, 0.0f, 0.5f, 0.2f};
+        return {shade0, shade0, shade0 * 0.98f, 0.0f, 0.7f, 0.12f};
+    };
+    auto cover = [&](float u, float v) { return jlimit(0.0f, 1.0f, (1.0f - std::sqrt(u * u + v * v)) * (float)px + 0.5f); };
+    softShadow(g, c, R * 0.9f, R * 1.4f, 0.55f, {R * 0.1f, R * 0.17f});
+    softShadow(g, c, R * 0.97f, R * 1.06f, 0.85f, {R * 0.02f, R * 0.04f});
+    Image im = renderCap(1.0f, px, height, material, cover);
+    Graphics::ScopedSaveState st(g);
+    g.setImageResamplingQuality(Graphics::highResamplingQuality);
+    g.drawImage(im, Rectangle<float>(R * 2.0f, R * 2.0f).withCentre(c));
+}
+
+/* bakelite chicken-head: its shape drawn, blurred into a rounded height, lit as glossy plastic; a bone inlay */
+void chickenCap(Graphics &g, Point<float> c, float R, float ang, Random &rnd)
+{
+    const float sc = physicalScale(g), rpx = R * sc;
+    const int ss = rpx < 40.0f ? 2 : 1;
+    const int px = jmax(8, (int)std::lround(rpx * (float)ss));
+    const float half = 1.12f;
+    const int n = (int)std::ceil(half * 2.0f * (float)px);
+    /* the head's outline, as a mask (pointing up, then turned) */
+    Image mask(Image::SingleChannel, n, n, true);
+    {
+        Graphics mg(mask);
+        const float cx = (float)n * 0.5f, cy = (float)n * 0.5f, k = (float)px;
+        Path body;
+        body.startNewSubPath(cx, cy - k * 1.02f);
+        body.cubicTo(cx + k * 0.22f, cy - k * 0.9f, cx + k * 0.6f, cy - k * 0.1f, cx + k * 0.6f, cy + k * 0.3f);
+        body.cubicTo(cx + k * 0.6f, cy + k * 0.76f, cx - k * 0.6f, cy + k * 0.76f, cx - k * 0.6f, cy + k * 0.3f);
+        body.cubicTo(cx - k * 0.6f, cy - k * 0.1f, cx - k * 0.22f, cy - k * 0.9f, cx, cy - k * 1.02f);
+        body.closeSubPath();
+        body.applyTransform(AffineTransform::rotation(ang, cx, cy));
+        mg.setColour(Colours::white);
+        mg.fillPath(body);
+    }
+    /* its height: the mask blurred (a rounded body), three box passes */
+    std::vector<float> hm((size_t)(n * n)), tmp((size_t)(n * n));
+    {
+        Image::BitmapData md(mask, Image::BitmapData::readOnly);
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+                hm[(size_t)(y * n + x)] = (float)*md.getPixelPointer(x, y) / 255.0f;
+    }
+    const int rad = jmax(1, (int)((float)px * 0.12f));
+    for (int pass = 0; pass < 3; pass++) {
+        for (int y = 0; y < n; y++) {
+            float acc = 0.0f;
+            for (int x = -rad; x <= rad; x++)
+                acc += hm[(size_t)(y * n + jlimit(0, n - 1, x))];
+            for (int x = 0; x < n; x++) {
+                tmp[(size_t)(y * n + x)] = acc / (float)(2 * rad + 1);
+                acc += hm[(size_t)(y * n + jmin(n - 1, x + rad + 1))] - hm[(size_t)(y * n + jmax(0, x - rad))];
+            }
+        }
+        for (int x = 0; x < n; x++) {
+            float acc = 0.0f;
+            for (int y = -rad; y <= rad; y++)
+                acc += tmp[(size_t)(jlimit(0, n - 1, y) * n + x)];
+            for (int y = 0; y < n; y++) {
+                hm[(size_t)(y * n + x)] = acc / (float)(2 * rad + 1);
+                acc += tmp[(size_t)(jmin(n - 1, y + rad + 1) * n + x)] - tmp[(size_t)(jmax(0, y - rad) * n + x)];
+            }
+        }
+    }
+    Image::BitmapData mdr(mask, Image::BitmapData::readOnly);
+    auto sample = [&](float u, float v) {    /* (bilinear in the blurred height) */
+        float fx = (u + half) * (float)px - 0.5f, fy = (v + half) * (float)px - 0.5f;
+        int x0 = jlimit(0, n - 2, (int)std::floor(fx)), y0 = jlimit(0, n - 2, (int)std::floor(fy));
+        float tx = jlimit(0.0f, 1.0f, fx - (float)x0), ty = jlimit(0.0f, 1.0f, fy - (float)y0);
+        auto at = [&](int x, int y) { return hm[(size_t)(y * n + x)]; };
+        return (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty;
+    };
+    const float ix = std::sin(ang), iy = -std::cos(ang);
+    const float tone = 0.9f + 0.2f * rnd.nextFloat();
+    auto height = [&](float u, float v, float &ao) {
+        const float r = std::sqrt(u * u + v * v);
+        float boss = r < 0.66f ? 0.32f - 0.12f * sstep(0.56f, 0.66f, r) : 0.0f;
+        float head = std::sqrt(jmax(0.0f, sample(u, v))) * 0.8f;
+        float d = segDist(u, v, ix * 0.18f, iy * 0.18f, ix * 0.86f, iy * 0.86f);
+        if (d < 0.07f)                   /* the inlay sits a hair below the surface */
+            head -= 0.012f * (1.0f - sstep(0.03f, 0.07f, d));
+        return jmax(boss, head) + 0.0f * ao;
+    };
+    auto material = [&](float u, float v) -> Mat {
+        float d = segDist(u, v, ix * 0.18f, iy * 0.18f, ix * 0.86f, iy * 0.86f);
+        if (d < 0.045f && sample(u, v) > 0.5f)
+            return {0.86f, 0.82f, 0.72f, 0.0f, 0.35f, 0.3f};
+        return {0.17f * tone, 0.085f * tone, 0.05f * tone, 0.0f, 0.09f, 1.0f};
+    };
+    auto cover = [&](float u, float v) {
+        const float r = std::sqrt(u * u + v * v);
+        float boss = jlimit(0.0f, 1.0f, (0.66f - r) * (float)px + 0.5f);
+        float fx = (u + half) * (float)px, fy = (v + half) * (float)px;
+        int x = jlimit(0, n - 1, (int)fx), y = jlimit(0, n - 1, (int)fy);
+        float m = (float)*mdr.getPixelPointer(x, y) / 255.0f;
+        return jmax(boss, m);
+    };
+    softShadow(g, c, R * 0.6f, R * 1.25f, 0.55f, {R * 0.1f, R * 0.16f});
+    Image im = renderCap(half, px, height, material, cover);
+    Graphics::ScopedSaveState st(g);
+    g.setImageResamplingQuality(Graphics::highResamplingQuality);
+    g.drawImage(im, Rectangle<float>(R * 2.0f * half, R * 2.0f * half).withCentre(c));
+}
+} // namespace
+
 void drawKnob(Graphics &g, Rectangle<float> r, float pos, KS style, bool bipolar, bool ticks, bool choice, uint32 seed)
 {
     const float d = jmin(r.getWidth(), r.getHeight());
@@ -619,11 +955,11 @@ void drawKnob(Graphics &g, Rectangle<float> r, float pos, KS style, bool bipolar
     }
     const float R = d * 0.5f * (ticks ? 0.72f : 0.84f);
     if (choice)
-        chickenHead(g, c, R * 0.95f, ang, rnd);
+        chickenCap(g, c, R * 0.95f, ang, rnd);
     else if (style == KS::light)
-        rubberKnob(g, c, R * 0.92f, ang, rnd);
+        rubberCap(g, c, R * 0.92f, ang, rnd);
     else
-        aluKnob(g, c, R, ang, style, rnd);
+        aluCap(g, c, R, ang, style, rnd);
 }
 
 /* a fader: a slot in the panel with its scale, a cap of black ribbed plastic with a bone line across */

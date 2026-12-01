@@ -5,6 +5,10 @@ The newest first. To release a new version: raise the number in VERSION and put 
 downloads are built into it, and the website and the Discord post follow.
 
 
+
+## 1.9.1
+Photorealistic knobs: every cap is now lit pixel by pixel like a real object - the knurl's diamonds catch the lamp, the polished edge gleams, the spun faces show the lathe's bow-tie of light, the rubber stays matt and the bakelite chicken-heads shine like old plastic.
+Drawn on all CPU cores, sharp at any window size.
 ## 1.9.0
 A new look of its own: the panel is laid out by what the parts do - the four drones together on the left, the signal's way down the middle (effects, filters and distortion, mixer), the voices to play on the right (VCO A and B over the two chaos drones).
 New knobs: machined, knurled aluminium with an anodised face and an engraved amber line, copper ones on the effects, soft rubber grips with a dot for the small ones, and bakelite chicken-heads for every choice.
