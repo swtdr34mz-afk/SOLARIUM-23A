@@ -116,7 +116,7 @@ void Knob::paintFace(Graphics &g)
         auto v = r.removeFromBottom(15.0f).reduced(2.0f, 1.0f);
         drawLcd(g, v);
         g.setColour(lcdText());
-        g.setFont(font(Face::mono, 10.5f));
+        g.setFont(font(Face::mono, 10.5f + 4.0f * (printScale - 1.0f)));   /* (larger on the desktop panel) */
         g.drawFittedText(param.getCurrentValueAsText().toUpperCase(), v.toNearestInt(), Justification::centred, 1, 0.7f);
     }
 }

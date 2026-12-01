@@ -352,7 +352,7 @@ void Builder::light(R r)
     knob("orbit_rate", "rate", KS::slate, {x + 6, y + 90, 60, 58}, 40.0f);
     knob("orbit_width", "width", KS::light, {x + 66, y + 90, 60, 58}, 40.0f);
     add(new Lamp(Lamp::orbit, meters.light), {x + 112, y + 26, 92, 92});
-    text({x + 106, y + 124, 102, 14}, "the drones' orbit", 9.0f);
+    text({x + 112, y + 124, 102, 14}, "the drones' orbit", 8.0f);
 }
 
 void Builder::droneKeys(R r)
