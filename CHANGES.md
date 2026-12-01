@@ -4,6 +4,12 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+
+## 1.9.0
+A new look of its own: the panel is laid out by what the parts do - the four drones together on the left, the signal's way down the middle (effects, filters and distortion, mixer), the voices to play on the right (VCO A and B over the two chaos drones).
+New knobs: machined, knurled aluminium with an anodised face and an engraved amber line, copper ones on the effects, soft rubber grips with a dot for the small ones, and bakelite chicken-heads for every choice.
+The mixer has real faders now.
+Only the look changed: every control does what it did, and your projects and presets sound the same.
 ## 1.8.2
 - Larger print on the panel: the legends and the small value windows (waveform, LFO and sequencer destinations, ranges) are easier to read, also on a 1080p screen.
 

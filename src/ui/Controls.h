@@ -71,6 +71,7 @@ public:
     juce::String legend;
     KS style;
     bool ticks = false;                  /* a printed scale around it */
+    bool fader = false;                  /* a vertical fader (set by Builder::fader) */
     bool showValue = false;              /* the value in an LCD under it (a choice: always) */
     float knobSize = 0.0f;               /* 0: as large as fits */
     juce::Rectangle<float> knobArea() const;

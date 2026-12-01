@@ -82,18 +82,19 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
     b.meters.voice = [this](int v) { return proc.voice[v].load(); };
     b.meters.step = [this] { return proc.seqStep.load(); };
 
-    /* row 1: DRONE 1, DRONE 2, the effector, DRONE 4, DRONE 5 */
+    /* rows 1-2 (since 1.9, SOLARIUM-23A's own order): the four drones as one block on the left; the signal's column
+       in the middle - the effector, the filters and the distortion, the mixer; on the right the voices to play,
+       VCO A and B over the two chaos drones */
     b.classic(1, {16, 64, 300, 290});
     b.classic(2, {324, 64, 300, 290});
+    b.classic(4, {16, 362, 300, 290});
+    b.classic(5, {324, 362, 300, 290});
     b.effector({632, 64, 296, 290});
-    b.classic(4, {936, 64, 300, 290});
-    b.classic(5, {1244, 64, 300, 290});
-    /* row 2: DRONE 3, VCO A, the mixer and the filter, VCO B, DRONE 6 */
-    b.chaos(3, {16, 362, 300, 290});
-    b.vco(0, {324, 362, 300, 290});
-    b.mixer({632, 362, 296, 140});
-    b.filter({632, 510, 296, 142});
-    b.vco(1, {936, 362, 300, 290});
+    b.filter({632, 362, 296, 142});
+    b.mixer({632, 512, 296, 140});
+    b.vco(0, {936, 64, 300, 290});
+    b.vco(1, {1244, 64, 300, 290});
+    b.chaos(3, {936, 362, 300, 290});
     b.chaos(6, {1244, 362, 300, 290});
     /* row 3: the modulation */
     b.lfo(0, {16, 660, 190, 150});

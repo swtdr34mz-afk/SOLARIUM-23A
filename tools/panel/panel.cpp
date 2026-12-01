@@ -189,6 +189,7 @@ int main(int argc, char **argv)
     SolarisProcessor proc;
     std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize(SolarisEditor::W, SolarisEditor::H);
+    static_cast<SolarisEditor *>(ed.get())->settle();   /* (the panel itself, not the picture shown while resizing) */
     Image img = ed->createComponentSnapshot(ed->getLocalBounds(), true, scale);
     File f = File::getCurrentWorkingDirectory().getChildFile(argv[1]);
     f.deleteFile();

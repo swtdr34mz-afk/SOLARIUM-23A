@@ -131,6 +131,15 @@ Knob *Builder::knob(const char *id, const String &legend, KS s, R r, float size,
     return k;
 }
 
+Knob *Builder::fader(const char *id, const String &legend, R r)
+{
+    auto *k = knob(id, legend, KS::black, r, 0.0f);
+    k->fader = true;
+    k->setSliderStyle(Slider::LinearVertical);
+    k->setSliderSnapsToMousePosition(false);   /* (a click does not jump it: it moves from where it is) */
+    return k;
+}
+
 Switch *Builder::sw(const char *id, const String &legend, SW s, R r) { return add(new Switch(apvts, id, legend, s, touch), r); }
 
 static String pid(const char *fmt, int a, int b = 0)
@@ -254,8 +263,8 @@ void Builder::effector(R r)
     const char *nm[3] = {"X", "Y", "Z"};
     for (int k = 0; k < 3; k++) {
         knob(ids[k], nm[k], KS::red, {x + 10 + k * 94, y + 96, 88, 90}, 72.0f, true);
-        add(new FxLabel(apvts, "fxl", "L", k), {x + 6 + k * 94, y + 186, 96, 12});
-        add(new FxLabel(apvts, "fxr", "R", k), {x + 6 + k * 94, y + 198, 96, 12});
+        add(new FxLabel(apvts, "fxl", "L", k), {x + 6 + k * 94, y + 185, 96, 14});
+        add(new FxLabel(apvts, "fxr", "R", k), {x + 6 + k * 94, y + 199, 96, 14});
     }
     dots((float)x + 8.0f, (float)y + 214.0f, (float)r.getRight() - 8.0f, (float)y + 214.0f);
     knob("blend", "BLEND", KS::slate, {x + 40, y + 218, 70, 68}, 50.0f, true);
@@ -271,15 +280,15 @@ void Builder::mixer(R r)
     static const char *const NM[8] = {"D1", "D2", "D3", "VCO A", "VCO B", "D4", "D5", "D6"};
     for (int m = 0; m < 8; m++) {
         int cx = x + 6 + m * 35;
-        knob((String(CH[m]) + "_pan").toRawUTF8(), "", KS::black, {cx, y + 26, 35, 32}, 28.0f);
+        knob((String(CH[m]) + "_pan").toRawUTF8(), "", KS::light, {cx + 4, y + 22, 27, 26}, 22.0f);
         auto vf = meters.voice;
-        add(new Lamp(Lamp::led, [vf, m] { return vf(m) * 1.6f; }, AMBER_LED), {cx + 12, y + 60, 11, 11});
-        text({cx - 2, y + 73, 39, 12}, NM[m], 8.5f);
-        knob((String(CH[m]) + "_vol").toRawUTF8(), "", KS::slate, {cx, y + 88, 35, 44}, 34.0f);
+        add(new Lamp(Lamp::led, [vf, m] { return vf(m) * 1.6f; }, AMBER_LED), {cx + 12, y + 48, 11, 11});
+        fader((String(CH[m]) + "_vol").toRawUTF8(), "", {cx + 2, y + 60, 31, 64});
+        text({cx - 2, y + 124, 39, 13}, NM[m], m == 3 || m == 4 ? 7.0f : 8.5f);   /* (VCO A / B: a little smaller, not into each other) */
         if (m < 7)
-            dots((float)cx + 35.0f, (float)y + 26.0f, (float)cx + 35.0f, (float)y + 132.0f);
+            dots((float)cx + 35.0f, (float)y + 24.0f, (float)cx + 35.0f, (float)y + 134.0f);
     }
-    text({x + 216, y + 3, 76, 14}, "pan  /  vol", 8.5f);
+    text({x + 216, y + 3, 76, 14}, "pan  /  level", 8.5f);
 }
 
 /* the dual filter (FREQ, RES, LP/BP each side, LINK), the distortion (DIST, GAIN) between */
