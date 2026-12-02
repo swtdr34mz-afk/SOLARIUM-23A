@@ -185,6 +185,46 @@ int main(int argc, char **argv)
         FileOutputStream out(f);
         return out.openedOk() && PNGImageFormat().writeImageToStream(img, out) ? 0 : 1;
     }
+    if (!std::strcmp(argv[1], "--size")) {   /* the size kept: a chosen size survives closing, a fit to a small screen does not overwrite it */
+        int f = 0;
+        {
+            SolarisProcessor proc;
+            std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
+            ed->setSize((int)(SolarisEditor::W * 1.25f), (int)(SolarisEditor::H * 1.25f));   /* the user drags it larger */
+            ed->getProperties().set("fitting", true);                                         /* a small screen shrinks it */
+            ed->setSize((int)(SolarisEditor::W * 0.6f), (int)(SolarisEditor::H * 0.6f));
+            ed->getProperties().set("fitting", false);
+            if (std::abs(proc.uiScale.load() - 1.25f) > 0.01f) { std::printf("fit overwrote the size: %.3f\n", proc.uiScale.load()); f++; }
+            MemoryBlock mb;
+            proc.getStateInformation(mb);
+            ed.reset();
+            SolarisProcessor again;
+            again.setStateInformation(mb.getData(), (int)mb.getSize());
+            std::unique_ptr<AudioProcessorEditor> ed2(again.createEditor());
+            if (std::abs((float)ed2->getWidth() / (float)SolarisEditor::W - 1.25f) > 0.01f) { std::printf("project size lost: %d\n", ed2->getWidth()); f++; }
+        }
+        {
+            SolarisProcessor fresh;      /* a new instance: the size last used anywhere */
+            std::unique_ptr<AudioProcessorEditor> ed(fresh.createEditor());
+            if (std::abs((float)ed->getWidth() / (float)SolarisEditor::W - 1.25f) > 0.01f) { std::printf("new instance size: %d\n", ed->getWidth()); f++; }
+        }
+        std::printf(f == 0 ? "size: ok\n" : "size: %d failed\n", f);
+        return f == 0 ? 0 : 1;
+    }
+    if (!std::strcmp(argv[1], "--opentime")) {   /* s23_panel --opentime [scale]: how long the plugin takes to open */
+        float sc = argc > 2 ? (float)std::atof(argv[2]) : 1.0f;
+        auto t0 = Time::getMillisecondCounterHiRes();
+        SolarisProcessor proc;
+        auto t1 = Time::getMillisecondCounterHiRes();
+        std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
+        ed->setSize(SolarisEditor::W, SolarisEditor::H);
+        static_cast<SolarisEditor *>(ed.get())->settle();
+        auto t2 = Time::getMillisecondCounterHiRes();
+        Image img = ed->createComponentSnapshot(ed->getLocalBounds(), true, sc);
+        auto t3 = Time::getMillisecondCounterHiRes();
+        std::printf("processor %.0f ms, editor %.0f ms, first picture %.0f ms\n", t1 - t0, t2 - t1, t3 - t2);
+        return 0;
+    }
     float scale = argc > 2 ? (float)std::atof(argv[2]) : 1.0f;
     SolarisProcessor proc;
     std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());

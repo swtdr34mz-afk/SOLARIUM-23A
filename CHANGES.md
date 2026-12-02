@@ -7,6 +7,13 @@ downloads are built into it, and the website and the Discord post follow.
 
 
 
+## 1.9.4
+- Opens much faster: each toggle switch picture is traced once and shared, instead of once per switch
+- No extra full panel picture taken while the window is first being set up
+- The window size you choose is kept again: fitting the window to a smaller screen no longer overwrites it
+- The window may open as large as the screen allows (only shrunk when it really does not fit)
+- The size is written once the window is let go, not at every step of the drag
+
 ## 1.9.3
 New toggle switches: real 3D chrome toggles (from HEXENKESSEL) - washer, hex nut, threaded bushing and a polished bat, traced pixel by pixel with soft shadows and reflections. A little larger, and easy to read both up and down.
 
