@@ -7,6 +7,9 @@ downloads are built into it, and the website and the Discord post follow.
 
 
 
+## 1.9.4
+- Fix: the window opens at the size you left it at again. The screen check from the last update shrank it too eagerly; now it only steps in when the window really would not fit on your screen. (Thanks Mywpmusic for the report!)
+
 ## 1.9.3
 New toggle switches: real 3D chrome toggles (from HEXENKESSEL) - washer, hex nut, threaded bushing and a polished bat, traced pixel by pixel with soft shadows and reflections. A little larger, and easy to read both up and down.
 
