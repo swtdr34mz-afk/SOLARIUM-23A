@@ -7,6 +7,13 @@ downloads are built into it, and the website and the Discord post follow.
 
 
 
+## 1.9.5
+- Opens much faster: each toggle switch picture is traced once and shared, instead of once per switch
+- No extra full panel picture taken while the window is first being set up
+- The window size you choose is kept again: fitting the window to a smaller screen no longer overwrites it
+- The window may open as large as the screen allows (only shrunk when it really does not fit)
+- The size is written once the window is let go, not at every step of the drag
+
 ## 1.9.4
 - Fix: the window opens at the size you left it at again. The screen check from the last update shrank it too eagerly; now it only steps in when the window really would not fit on your screen. (Thanks Mywpmusic for the report!)
 

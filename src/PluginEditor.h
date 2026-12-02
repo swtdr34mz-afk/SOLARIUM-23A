@@ -43,6 +43,8 @@ private:
     juce::RangedAudioParameter *inHand = nullptr;
     juce::String headerKey;
     int resizeTicks = 0;
+    bool sizeChanged = false;            /* (the size to keep: written once it is let go, not at every step) */
+    void keepSize();
     juce::Image frozen;                  /* (the panel's picture while the window is resized) */
     /* the section zoom: a click on a section's name tab shows it as large as the window allows */
     int zoomed = -1;

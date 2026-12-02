@@ -49,6 +49,7 @@ struct Res {
     Typeface::Ptr face[4];
     Image tag;
     std::map<int, Image> coat;
+    std::map<juce::String, Image> toggles;   /* (each switch picture traced once: size, position, nut, panel) */
 };
 std::mutex resMutex;
 std::unique_ptr<Res> res;
@@ -1299,7 +1300,14 @@ void drawToggle(Graphics &g, Rectangle<float> r, bool up)
     const Point<float> c = r.getCentre().translated(0.0f, -r.getHeight() * 0.07f);   /* (the lever down clears its name) */
     const float sc = u * jlimit(1.0f, 8.0f, (float)g.getInternalContext().getPhysicalPixelScaleFactor());
     const int variant = (int)(((uint32)(c.x * 13.0f) ^ (uint32)(c.y * 7.0f)) % 3u);   /* (the nut turned its own way) */
-    Image im = tg::renderToggle(sc, up ? 0 : 1, 2, variant, panelColour());
+    /* traced once per size, position and nut, then shared by every switch (tracing each one made opening slow) */
+    const int q = jmax(1, (int)std::lround(sc * 256.0f));
+    const String key = String(q) + "/" + String(up ? 0 : 1) + "/" + String(variant) + "/" + String::toHexString((int)panelColour().getARGB());
+    auto &cache = resources().toggles;
+    auto it = cache.find(key);
+    if (it == cache.end())
+        it = cache.emplace(key, tg::renderToggle((float)q / 256.0f, up ? 0 : 1, 2, variant, panelColour())).first;
+    const Image im = it->second;
     Graphics::ScopedSaveState st(g);
     g.setImageResamplingQuality(Graphics::highResamplingQuality);
     g.drawImage(im, Rectangle<float>(c.x - 20.0f * u, c.y - 22.0f * u, 40.0f * u, 54.0f * u));

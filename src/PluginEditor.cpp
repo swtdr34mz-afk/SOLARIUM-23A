@@ -152,6 +152,7 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
 
 SolarisEditor::~SolarisEditor()
 {
+    keepSize();
     stopTimer();
     page.removeChildComponent(header.get());   /* (the header is the editor's own; the page deletes the rest) */
     page.removeChildComponent(phone.get());    /* (so is PHONE) */
@@ -276,7 +277,9 @@ void SolarisEditor::resized()
 {
     help.place(0.618f, 0.03f, 0.016f);
     float s = (float)getWidth() / (float)W;
-    if (sized && zoomed < 0 && !frozen.isValid() && page.isVisible() && page.getWidth() > 0) {
+    const bool onScreen = isShowing();   /* (before the window is up - the host setting its first size - there is
+                                            nothing to stretch: no picture taken, the panel drawn once, sharp) */
+    if (sized && onScreen && zoomed < 0 && !frozen.isValid() && page.isVisible() && page.getWidth() > 0) {
         /* the window is being dragged larger or smaller: the panel as one picture, taken once at the size it had,
            only stretched while it moves (drawing ~200 controls afresh at every step made it judder); drawn sharp
            again once it has come to rest */
@@ -293,19 +296,30 @@ void SolarisEditor::resized()
         if (zoomed >= 0)
             static_cast<Shade *>(shade.get())->hole = page.sections[(size_t)zoomed].r.transformedBy(page.getTransform());
     }
-    if (sized) {
+    if (sized && onScreen) {
         getProperties().set("liveResize", true);
         resizeTicks = 0;
         repaint();
     }
-    if (!sized)
+    if (!sized || (bool)getProperties()["fitting"])   /* (shrunk only to fit this screen: the size chosen stays kept) */
         return;
     proc.uiScale = s;
-    winsize::remember("SOLARIUM-23A", (double)s);
+    sizeChanged = true;
+    if (!onScreen)
+        keepSize();
+}
+
+void SolarisEditor::keepSize()
+{
+    if (!sizeChanged)
+        return;
+    sizeChanged = false;
+    winsize::remember("SOLARIUM-23A", (double)proc.uiScale.load());   /* (the size for new instances) */
 }
 
 void SolarisEditor::settle()
 {
+    keepSize();
     getProperties().set("liveResize", false);
     frozen = {};
     page.setVisible(true);

@@ -244,8 +244,8 @@ private:
 };
 
 /* ------------------------------------------------------------------------------------------------ fitToScreen --- */
-/* A plugin window never opens larger than the screen it is on: at most ~86 % of its width and ~78 % of its height
- * (room for the DAW's window frame and title bar, so the resize corner stays reachable). Called at the end of the
+/* A plugin window never opens larger than the screen it is on: at most the screen's width and its height less a
+ * title bar (the resize corner stays reachable); a window dragged larger than ~80 % stays as large next time. Called at the end of the
  * editor's constructor; it shrinks the window, keeping its proportions, only when it would not fit - whether it is a
  * fresh install (no size kept yet) or a size kept from a bigger screen. Checked again once the window is on screen,
  * on the display it actually opened on. */
@@ -256,10 +256,13 @@ inline void fitToScreen(juce::Component &ed)
         if (d == nullptr || c.getWidth() <= 0 || c.getHeight() <= 0)
             return;
         const auto a = d->userArea;
-        const double maxW = a.getWidth() - 16.0, maxH = a.getHeight() - 64.0;   /* only when it truly does not fit */
+        const double maxW = a.getWidth() * 0.97, maxH = a.getHeight() - 48.0;   /* (room for the host's title bar) */
         const double k = juce::jmin(1.0, maxW / c.getWidth(), maxH / c.getHeight());
-        if (k < 0.999)
+        if (k < 0.999) {                 /* (the editor sees "fitting": the size the user chose stays remembered) */
+            c.getProperties().set("fitting", true);
             c.setSize(juce::jmax(1, (int)std::floor(c.getWidth() * k)), juce::jmax(1, (int)std::floor(c.getHeight() * k)));
+            c.getProperties().set("fitting", false);
+        }
     };
     auto &ds = juce::Desktop::getInstance().getDisplays();
     const juce::Displays::Display *d = ds.getDisplayForPoint(juce::Desktop::getMousePosition());
