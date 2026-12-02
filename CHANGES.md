@@ -1,11 +1,12 @@
 # SOLARIUM-23A – changes
 
-The newest first. To release a new version: raise the number in VERSION and put its notes here under
-"## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
-downloads are built into it, and the website and the Discord post follow.
+The newest first. Pull requests put their notes under "## Unreleased", each point on one line (the notes go into the
+Discord post as they are; `[minor]` / `[major]` on a line for a bigger version step, `<!-- no-announce -->` for no
+post), and leave VERSION alone. After the merge into main the release is made by itself (auto-release.yml): it
+raises the version, renames "## Unreleased" to it, builds the downloads into the release, and the website and the
+Discord post follow.
 
-
-
+## Unreleased
 
 ## 1.9.5
 - Opens much faster: each toggle switch picture is traced once and shared, instead of once per switch
