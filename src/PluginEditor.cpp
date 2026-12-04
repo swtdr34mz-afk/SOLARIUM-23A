@@ -328,6 +328,7 @@ void SolarisEditor::settle()
 
 void SolarisEditor::timerCallback()
 {
+    if (int i = watch.poll(proc); i >= 0) if (auto *rp = dynamic_cast<juce::RangedAudioParameter *>(proc.getParameters()[i])) touched(*rp);
     if ((bool)getProperties()["liveResize"] && !anim.isTimerRunning() && ++resizeTicks > 8)   /* ~0.25 s at rest: sharp again */
         settle();
     for (auto *c : lamps) {              /* only what has moved */

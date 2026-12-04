@@ -21,6 +21,7 @@ public:
 private:
     void timerCallback() override;
     void touched(juce::RangedAudioParameter &) override;
+    swtd::ParamWatch watch;  /* (controller and automation moves show in the display too) */
     /* MIDI learn (s23::MidiLearner) */
     int ccFor(juce::RangedAudioParameter &) override;
     bool isLearning(juce::RangedAudioParameter &) override;
