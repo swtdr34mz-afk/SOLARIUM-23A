@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Tests: a click test (wave, the effects, BLEND, DIST, a cutoff jump while the drones sound) and a NaN test with every parameter at random run on every build. <!-- no-announce -->
 
 ## 1.9.8
 - Type a value: Cmd-click (Ctrl-click on Windows/Linux) a knob or fader, type the number (units as shown: k, Hz, ms, s ...) or a switch's setting, Enter. Esc or a click elsewhere closes the box.

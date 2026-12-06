@@ -6,6 +6,7 @@
  *   engine_tests                   all checks
  *   engine_tests bench             the CPU, each program
  *   engine_tests render <program> <seconds> <out.wav> [rate]   to listen (a chord of keys held from 1 s) */
+#include <algorithm>
 #include "solaris.h"
 #include <chrono>
 #include <cmath>
@@ -442,5 +443,70 @@ int main(int argc, char **argv)
     }
 
     std::printf(failures ? "%d FAILED\n" : "all passed\n", failures);
+    /* crackle and NaN check (as pluginval does): every parameter at random, programs and automation; a NaN fails */
+    {
+        uint32_t seed = 0x1234567u;
+        auto rnd01 = [&seed]() { seed = seed * 1664525u + 1013904223u; return (float)(seed >> 8) / 16777216.0f; };
+        auto rv = [&](int k) { float m = paramMax(k); return PARAMS[k].nChoices > 0 ? (float)(int)(rnd01() * (m + 0.999f)) : rnd01() * m; };
+        int nanAt = -1;
+        std::vector<float> L(64), R(64), pv(NPARAMS);
+        for (int it = 0; it < 120; it++) {
+            Engine e;
+            e.prepare(48000.0);
+            presetValues(it % numPresets(), pv.data());
+            if (it >= 30)
+                for (int k = 0; k < NPARAMS; k++) pv[(size_t)k] = rv(k);
+            for (int i_ = 0; i_ < NPARAMS; i_++) e.set(i_, pv[(size_t)i_]); for (int h_ : {D1_HOLD, D2_HOLD, D3_HOLD, D4_HOLD, D5_HOLD, D6_HOLD}) e.set(h_, 1.0f);
+            e.noteOn(48, 0.9f); e.noteOn(55, 0.9f); e.noteOn(60, 0.9f); e.noteOn(64, 0.9f);
+            for (int b = 0; b < 48000 / 64; b++) {
+                if (b > 100 && (b % 4) == 0) { int k = (int)(rnd01() * NPARAMS) % NPARAMS; e.set(k, rv(k)); }
+                e.render(L.data(), R.data(), 64);
+                for (int i = 0; i < 64; i++)
+                    if ((!std::isfinite(L[i]) || !std::isfinite(R[i])) && nanAt < 0) nanAt = it;
+            }
+        }
+        CHECK(nanAt < 0, "fuzz: NaN or infinity (run %d)", nanAt);
+    }
+    /* clicks: a switch while a chord sounds (a wave, the effects in and out, a cutoff jump). Measured as the hiss of
+       the change (the 2nd difference's energy in 1.3 ms windows) in its first 15 ms against the sound's usual (the
+       brighter of before and after, or a quarter of its loudest burst before) - a click stands out */
+    {
+        struct Ev { const char *what; int p; float from, to; };
+        const Ev evs[] = {{"WAVE", VA_WAVE, 0.0f, 2.0f}, {"FX L", FXL, 0.0f, 2.0f}, {"FX R", FXR, 0.0f, 2.0f},
+                          {"BLEND", BLEND, 0.0f, 1.0f}, {"DIST", DIST, 0.0f, 0.8f}, {"CUTOFF jump", FL_FREQ, 1.0f, 0.5f}};
+        float worst = 0.0f;
+        const char *worstWhat = "";
+        for (const auto &ev : evs) {
+            Engine e;
+            e.prepare(48000.0);
+            std::vector<float> pv(NPARAMS);
+            presetValues(0, pv.data());
+            pv[(size_t)ev.p] = ev.from;
+            for (int i_ = 0; i_ < NPARAMS; i_++) e.set(i_, pv[(size_t)i_]); for (int h_ : {D1_HOLD, D2_HOLD, D3_HOLD, D4_HOLD, D5_HOLD, D6_HOLD}) e.set(h_, 1.0f);
+            e.noteOn(48, 0.9f); e.noteOn(55, 0.9f); e.noteOn(60, 0.9f);
+            std::vector<float> L(48000), R(48000);
+            const int W = 64;
+            auto hf = [&](int w) { double s = 0; for (int i = w * W + 2; i < (w + 1) * W; i++) { float a = L[i] - 2 * L[i - 1] + L[i - 2], b = R[i] - 2 * R[i - 1] + R[i - 2]; s += a * a + b * b; } return s; };
+            e.render(L.data(), R.data(), 24000);
+            e.render(L.data(), R.data(), 1777);
+            std::vector<double> before;
+            for (int w = 0; w < 1777 / W; w++) before.push_back(hf(w));
+            double bmax = *std::max_element(before.begin(), before.end());
+            std::nth_element(before.begin(), before.begin() + before.size() / 2, before.end());
+            e.set(ev.p, ev.to);
+            e.render(L.data(), R.data(), 4800);
+            double burst = 0;
+            for (int w = 0; w < 720 / W + 1; w++) burst = std::max(burst, hf(w));
+            std::vector<double> later;
+            for (int w = 1440 / W; w < 3840 / W; w++) later.push_back(hf(w));
+            std::nth_element(later.begin(), later.begin() + later.size() / 2, later.end());
+            double usual = std::max({later[later.size() / 2], before[before.size() / 2], bmax / 4}) + 1e-9;
+            float ratio = (float)(burst / usual);
+            std::printf("  click %-12s %.1f x\n", ev.what, ratio);
+            if (ratio > worst) { worst = ratio; worstWhat = ev.what; }
+        }
+        std::printf("  clicks: worst %s %.1f x the sound's usual hiss\n", worstWhat, worst);
+        CHECK(worst < 20.0f, "a click: %s, %.1f x the sound's usual hiss", worstWhat, worst);
+    }
     return failures ? 1 : 0;
 }
