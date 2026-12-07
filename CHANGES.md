@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.9.9
 - Tests: a click test (wave, the effects, BLEND, DIST, a cutoff jump while the drones sound) and a NaN test with every parameter at random run on every build. <!-- no-announce -->
 
 ## 1.9.8
