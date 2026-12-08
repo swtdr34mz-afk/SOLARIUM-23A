@@ -125,6 +125,9 @@ struct Impl {
     float mixG[8] = {}, panL[8] = {}, panR[8] = {}, mixGT[8] = {};
 
     float outL[BLOCK] = {}, outR[BLOCK] = {};
+    float sepL[8][BLOCK] = {}, sepR[8][BLOCK] = {};    /* (OUTS: each mixer channel's own pair, after VOLUME) */
+    bool sepOn[8] = {}, sepSplit = false;
+    float *sepTo[16] = {};
     int pos = BLOCK;
 
     std::atomic<float> meterLight{0.0f}, meterVoice[8], meterLfo[2];
@@ -704,14 +707,22 @@ void Impl::block()
         /* the mixer */
         float l = 0.0f, r = 0.0f;
         for (int m = 0; m < 8; m++) {
-            float g = gStart[m] + gStep[m] * (float)i;
+            float g = gStart[m] + gStep[m] * (float)i, cl, cr;
             if (m == M_D1 || m == M_D2 || m == M_D4 || m == M_D5) {   /* (already placed, the mixer's PAN with them) */
-                l += vs[m] * g;
-                r += vsR[m] * g;
+                cl = vs[m] * g;
+                cr = vsR[m] * g;
             } else {
-                l += vs[m] * g * panL[m];
-                r += vs[m] * g * panR[m];
+                cl = vs[m] * g * panL[m];
+                cr = vs[m] * g * panR[m];
             }
+            if (sepOn[m]) {                       /* (OUTS: on its own pair; SPLIT: only there) */
+                sepL[m][i] = cl;
+                sepR[m][i] = cr;
+                if (sepSplit)
+                    continue;
+            }
+            l += cl;
+            r += cr;
         }
         L[i] = l;
         R[i] = r;
@@ -769,6 +780,11 @@ void Impl::block()
         };
         outL[i] = soft(l);
         outR[i] = soft(r);
+        for (int m = 0; m < 8; m++)               /* (the own outputs: VOLUME with them, the same soft top) */
+            if (sepOn[m]) {
+                sepL[m][i] = soft(sepL[m][i] * g);
+                sepR[m][i] = soft(sepR[m][i] * g);
+            }
     }
 }
 
@@ -891,12 +907,37 @@ void Engine::render(float *left, float *right, int n)
             k = n - done;
         std::memcpy(left + done, d->outL + d->pos, (size_t)k * sizeof(float));
         std::memcpy(right + done, d->outR + d->pos, (size_t)k * sizeof(float));
+        for (int m = 0; m < 8; m++)
+            if (d->sepTo[2 * m] != nullptr) {
+                const bool on = d->sepOn[m];
+                for (int c = 0; c < 2; c++) {
+                    float *o = d->sepTo[2 * m + c] + done;
+                    if (on) std::memcpy(o, (c ? d->sepR[m] : d->sepL[m]) + d->pos, (size_t)k * sizeof(float));
+                    else std::memset(o, 0, (size_t)k * sizeof(float));
+                }
+            }
         d->pos += k;
         d->rendered += (uint64_t)k;
         done += k;
     }
 }
 
+void Engine::outputs(float *const *sep, bool split)
+{
+    /* (a channel switched on or off takes effect from the next block of the engine's own: the pairs filled from
+       then on, silent before) */
+    d->sepSplit = split;
+    for (int m = 0; m < 8; m++) {
+        d->sepTo[2 * m] = sep ? sep[2 * m] : nullptr;
+        d->sepTo[2 * m + 1] = sep ? sep[2 * m + 1] : nullptr;
+        bool on = d->sepTo[2 * m] != nullptr && d->sepTo[2 * m + 1] != nullptr;
+        if (on != d->sepOn[m]) {
+            std::memset(d->sepL[m], 0, sizeof d->sepL[m]);
+            std::memset(d->sepR[m], 0, sizeof d->sepR[m]);
+        }
+        d->sepOn[m] = on;
+    }
+}
 float Engine::light() const { return d->meterLight.load(); }
 int Engine::seqStep() const { return d->meterStep.load(); }
 float Engine::voiceLevel(int v) const { return v >= 0 && v < 8 ? d->meterVoice[v].load() : 0.0f; }

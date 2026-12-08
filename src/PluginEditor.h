@@ -60,7 +60,7 @@ private:
     } anim{*this};
     struct Header;
     std::unique_ptr<juce::Component> header;
-    std::unique_ptr<juce::Component> phone;
+    std::unique_ptr<juce::Component> phone, outs;   /* (OUTS: MIX or SPLIT, the own outputs) */
     std::vector<juce::Component *> lamps;
 private:
 /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */

@@ -122,6 +122,38 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
     phone = proc.remote.makeButton(juce::Colour(0xffe2d6b8), juce::Colour(0xff232120));
     phone->setBounds(372, 967, 92, 24);
     page.addAndMakeVisible(*phone);
+    /* OUTS: the mixer's channels on outputs of their own (the host switches them on): MIX keeps every channel in the
+     * main mix as well, SPLIT takes a channel with its own output out of it */
+    struct OutsKey : juce::Component, juce::SettableTooltipClient {
+        SolarisProcessor &p;
+        explicit OutsKey(SolarisProcessor &pp) : p(pp)
+        {
+            setTooltip("OUTS: MIX - every channel in the main output. SPLIT - a channel whose own output is on in the DAW "
+                       "(Drone 1-6, VCO A, VCO B) plays only there.");
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
+        void paint(juce::Graphics &g) override
+        {
+            auto r = getLocalBounds().toFloat().reduced(0.5f);
+            g.setColour(juce::Colour(0xff232120));
+            g.fillRoundedRectangle(r, 4.0f);
+            g.setColour(juce::Colour(0xffe2d6b8).withAlpha(0.35f));
+            g.drawRoundedRectangle(r, 4.0f, 1.0f);
+            g.setColour(juce::Colour(0xffe2d6b8));
+            g.setFont(juce::FontOptions(r.getHeight() * 0.5f, juce::Font::bold));
+            g.drawText(p.splitOuts.load() ? "OUTS: SPLIT" : "OUTS: MIX", r, juce::Justification::centred);
+        }
+        void mouseUp(const juce::MouseEvent &e) override
+        {
+            if (!e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition())) {
+                p.splitOuts = !p.splitOuts.load();
+                repaint();
+            }
+        }
+    };
+    outs = std::make_unique<OutsKey>(proc);
+    outs->setBounds(472, 967, 104, 24);
+    page.addAndMakeVisible(*outs);
     makeShade();                         /* (the section zoom's veil, hidden until a section is zoomed) */
     page.onSection = [this](int i) { zoomTo(i); };
     for (auto *c : page.getChildren())
