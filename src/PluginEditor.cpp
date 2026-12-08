@@ -188,6 +188,7 @@ SolarisEditor::~SolarisEditor()
     stopTimer();
     page.removeChildComponent(header.get());   /* (the header is the editor's own; the page deletes the rest) */
     page.removeChildComponent(phone.get());    /* (so is PHONE) */
+    page.removeChildComponent(outs.get());     /* (and OUTS) */
     page.deleteAllChildren();
     setLookAndFeel(nullptr);
     look.setDefaultSansSerifTypeface(nullptr);
