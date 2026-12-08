@@ -20,6 +20,9 @@ public:
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
     bool isBusesLayoutSupported(const BusesLayout &layouts) const override;
+    static BusesProperties buses();
+    static const char *const OUT_NAME[8];
+    std::atomic<bool> splitOuts{false};                  /* OUTS: MIX (all in the main mix) or SPLIT */
     void processBlock(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
 
     juce::AudioProcessorEditor *createEditor() override;

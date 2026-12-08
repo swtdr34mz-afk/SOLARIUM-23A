@@ -33,7 +33,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout SolarisProcessor::createLayo
 }
 
 SolarisProcessor::SolarisProcessor()
-    : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+    : AudioProcessor(buses()),
       apvts(*this, nullptr, "SOLARIS23", createLayout())
 {
     for (int i = 0; i < NPARAMS; i++)
@@ -167,9 +167,26 @@ const juce::String SolarisProcessor::getProgramName(int index)
 }
 
 /* -------------------------------------------------------------------------------------- audio --- */
+/* the main output and, switched off until the host turns them on, a stereo output for each of the mixer's channels */
+const char *const SolarisProcessor::OUT_NAME[8] = {"Drone 1", "Drone 2", "Drone 3", "VCO A", "VCO B", "Drone 4", "Drone 5", "Drone 6"};
+juce::AudioProcessor::BusesProperties SolarisProcessor::buses()
+{
+    auto b = BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true);
+    for (int i = 0; i < 8; ++i)
+        b = b.withOutput(OUT_NAME[i], juce::AudioChannelSet::stereo(), false);
+    return b;
+}
+
 bool SolarisProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
 {
-    return layouts.getMainOutputChannelSet() == juce::AudioChannelSet::stereo();
+    if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
+        return false;
+    for (int b = 1; b < layouts.outputBuses.size(); ++b) {
+        auto s = layouts.getChannelSet(false, b);
+        if (!s.isDisabled() && s != juce::AudioChannelSet::stereo())
+            return false;
+    }
+    return true;
 }
 
 void SolarisProcessor::prepareToPlay(double sampleRate, int)
@@ -228,7 +245,31 @@ void SolarisProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
 {
     juce::ScopedNoDenormals noDenormals;
     const int n = buffer.getNumSamples();
-    float *L = buffer.getWritePointer(0), *R = buffer.getWritePointer(buffer.getNumChannels() > 1 ? 1 : 0);
+    auto mainOut = getBusBuffer(buffer, false, 0);
+    float *L = mainOut.getWritePointer(0), *R = mainOut.getWritePointer(mainOut.getNumChannels() > 1 ? 1 : 0);
+    /* OUTS: the channels whose own output the host switched on. MIX: every channel stays in the main mix and the own
+       outputs are silent (a host that sums them, like Logic's collapsed multi-output channel, would play them
+       twice); SPLIT: a channel with its own output there only */
+    float *sep[16] = {};
+    const bool split = splitOuts.load();
+    for (int m = 0; m < 8; ++m)
+        if (m + 1 < getBusCount(false) && getBus(false, m + 1)->isEnabled()) {
+            auto o = getBusBuffer(buffer, false, m + 1);
+            if (o.getNumChannels() > 1) {
+                o.clear();
+                if (split) {
+                    sep[2 * m] = o.getWritePointer(0);
+                    sep[2 * m + 1] = o.getWritePointer(1);
+                }
+            }
+        }
+    auto renderAt = [&](int from, int cnt) {
+        float *s[16];
+        for (int c = 0; c < 16; ++c)
+            s[c] = sep[c] ? sep[c] + from : nullptr;
+        engine.outputs(s, split);
+        engine.render(L + from, R + from, cnt);
+    };
     for (int i = 0; i < NPARAMS; i++) {  /* the parameters, when they change */
         float v = raw[(size_t)i]->load();
         if (fresh || v != sent[i]) {
@@ -249,16 +290,13 @@ void SolarisProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
     for (const auto meta : midi) {
         int at = juce::jlimit(0, n, meta.samplePosition);
         if (at > done) {
-            engine.render(L + done, R + done, at - done);
+            renderAt(done, at - done);
             done = at;
         }
         handleMidi(meta.getMessage());
     }
     if (n > done)
-        engine.render(L + done, R + done, n - done);
-    if (buffer.getNumChannels() > 2)
-        for (int c = 2; c < buffer.getNumChannels(); c++)
-            buffer.clear(c, 0, n);
+        renderAt(done, n - done);
     light = engine.light();
     seqStep = engine.seqStep();
     for (int l = 0; l < 2; l++)
@@ -313,6 +351,7 @@ void SolarisProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("program", program, nullptr);
     state.setProperty("uiScale", uiScale.load(), nullptr);
     state.setProperty("uiFinish", uiFinish.load(), nullptr);
+    state.setProperty("outs", splitOuts.load() ? "SPLIT" : "MIX", nullptr);
     if (auto xml = state.createXml())
         copyXmlToBinary(*xml, destData);
 }
@@ -325,6 +364,8 @@ void SolarisProcessor::setStateInformation(const void *data, int sizeInBytes)
             program = juce::jlimit(0, juce::jmax(0, programCount() - 1), (int)state.getProperty("program", 0));
             uiScale = juce::jlimit(0.5f, 1.5f, (float)state.getProperty("uiScale", 0.8f));
             uiFinish = juce::jlimit(0, 4, (int)state.getProperty("uiFinish", 0));
+            splitOuts = state.getProperty("outs", "MIX").toString() == "SPLIT";
+            state.removeProperty("outs", nullptr);
             if (state.hasProperty("midimap"))   /* (older projects: the map last used stays) */
                 setMidiMap(state.getProperty("midimap").toString());
             apvts.replaceState(state);

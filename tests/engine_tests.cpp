@@ -442,6 +442,35 @@ int main(int argc, char **argv)
         CHECK(pk < 0.01f, "panic: still %.4f after 50 ms", pk);
     }
 
+    /* OUTS: DRONE 1 alone (HOLD) on its own pair - SPLIT: there and not in the main mix; MIX: in the main mix only */
+    for (int split = 0; split < 2; split++) {
+        Engine e;
+        e.prepare(44100.0);
+        for (int i = 0; i < NPARAMS; i++)
+            e.set(i, PARAMS[i].def);
+        e.set(D1_HOLD, 1.0f);
+        const int N = 44100 * 2;
+        std::vector<float> L(N), R(N), sl(N), sr(N);
+        float *sep[16] = {};
+        double main = 0, own = 0;
+        for (int at = 0; at < N; at += 512) {
+            int k = std::min(512, N - at);
+            sep[0] = sl.data() + at;
+            sep[1] = sr.data() + at;
+            e.outputs(split ? sep : nullptr, split != 0);
+            e.render(L.data() + at, R.data() + at, k);
+        }
+        for (int i = N / 2; i < N; i++) {
+            main += (double)L[i] * L[i] + (double)R[i] * R[i];
+            own += (double)sl[i] * sl[i] + (double)sr[i] * sr[i];
+        }
+        bool finite = true;
+        for (int i = 0; i < N; i++) finite &= std::isfinite(sl[i]) && std::isfinite(sr[i]);
+        if (split)
+            CHECK(finite && own > 1.0 && main < own * 1e-3, "OUTS SPLIT: DRONE 1 on its own pair %.3f, in the main mix %.5f", own, main);
+        else
+            CHECK(main > 1.0 && own == 0.0, "OUTS MIX: DRONE 1 in the main mix %.3f, its own pair %.5f", main, own);
+    }
     std::printf(failures ? "%d FAILED\n" : "all passed\n", failures);
     /* crackle and NaN check (as pluginval does): every parameter at random, programs and automation; a NaN fails */
     {
