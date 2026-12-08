@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-[minor] New: separate outputs - Drone 1-6, VCO A and VCO B each get a stereo output of their own (switch them on in the DAW). OUTS in the bottom strip: MIX keeps everything in the main output too, SPLIT plays a channel with its own output only there
+
+## 1.10.0
+ New: separate outputs - Drone 1-6, VCO A and VCO B each get a stereo output of their own (switch them on in the DAW). OUTS in the bottom strip: MIX keeps everything in the main output too, SPLIT plays a channel with its own output only there
 
 ## 1.9.10
 <!-- no-announce -->
