@@ -104,7 +104,7 @@ def toggle(x, y, seed):
 # ================================================================ SOLARIUM-23A clear case, 90s phone style
 # what is under the case: a pale floor, lit by the lamp from the upper left
 img = np.zeros((h, w, 3), np.float32)
-floor = col("e9edf0")
+floor = col("c6e2e8")
 lo = gaussian_filter(rng.standard_normal((h // 16, w // 16)), 4)
 lo = np.kron(lo, np.ones((16, 16)))[:h, :w]; lo /= np.abs(lo).max()
 light = 1.04 - 0.12 * ((xx / w) * 0.6 + (yy / h) * 0.4)
@@ -159,7 +159,7 @@ def coil(pts, c, wd=9, turns=0.42):
         t = b - a; n = np.array([-t[1], t[0]]) / (np.linalg.norm(t) + 1e-6)
         ph = k * turns
         tn = t / (np.linalg.norm(t) + 1e-6)
-        o1 = a + n * math.sin(ph) * 8 + tn * math.cos(ph) * 7; o2 = b + n * math.sin(ph + turns) * 8 + tn * math.cos(ph + turns) * 7
+        o1 = a + n * math.sin(ph) * 9 + tn * math.cos(ph) * 6; o2 = b + n * math.sin(ph + turns) * 9 + tn * math.cos(ph + turns) * 6
         d.line([(S(o1[0]), S(o1[1])), (S(o2[0]), S(o2[1]))], fill=255, width=S(wd * 0.5))
         if math.cos(ph) > 0.4: hd.line([(S(o1[0] - 1.5), S(o1[1] - 1.5)), (S(o2[0] - 1.5), S(o2[1] - 1.5))], fill=255, width=S(2))
     mm = m2a(m)
@@ -191,6 +191,7 @@ def bell(x, y, r, c):
     put(m, np.clip(rgb, 0, 1), 14)
     screw(x, y, r * 0.16)
 
+GLOWS = []
 def led(x, y, on):
     dx, dy = (xx - S(x)) / S(9), (yy - S(y)) / S(9); dd = np.sqrt(dx * dx + dy * dy)
     m = np.clip((1 - dd) * S(9) * 0.8, 0, 1)
@@ -199,11 +200,12 @@ def led(x, y, on):
     put(m, np.clip(rgb, 0, 1), 5)
     if on:
         g = np.exp(-(((xx - S(x)) ** 2 + (yy - S(y)) ** 2) / (S(30) ** 2)))
-        img[:] += g[..., None] * col("ff3a2a") * 0.35
+        GLOWS.append((x, y))
 
 # ---------------- the layout
 PINK, TEAL, YEL, PURP, BLUE = "ff3f8e", "1cc8d4", "ffd31f", "7a4bd6", "2a7fe0"
-SEC = [("DRONE 1", 60, 70, 860, 940, PINK), ("JOYSTICK", 900, 70, 1560, 590, TEAL), ("LFO A", 900, 630, 1560, 940, YEL)]
+SEC = [("DRONE 1", 60, 70, 860, 940, PURP), ("JOYSTICK", 900, 70, 1560, 590, BLUE), ("LFO A", 900, 630, 1560, 940, "17b3ab")]
+TINT = {"DRONE 1": "a68cff", "JOYSTICK": "2f86ff", "LFO A": "23cfc6"}
 COLS = [200 + i * 90 for i in range(5)]
 ROWS = [("ON", 235), ("TUNE", 320), ("PAN", 405)]
 knobs = []
@@ -214,7 +216,7 @@ knobs += [(735, 300, 72, PINK, "VOLT"),
           (170, 610, 46, PINK, "ATT"), (300, 610, 46, PINK, "RLS"),
           (460, 610, 36, PINK, "TONE"), (590, 610, 36, PINK, "DRIFT"), (720, 610, 36, PINK, "SWIRL"),
           (170, 810, 26, PINK, "LEVEL"),
-          (1400, 250, 44, TEAL, "X AMT"), (1400, 440, 44, TEAL, "Y AMT"),
+          (1400, 250, 44, "ff8a1c", "X AMT"), (1400, 440, 44, "ff8a1c", "Y AMT"),
           (1010, 790, 46, YEL, "RATE"), (1160, 790, 46, YEL, "DEPTH"), (1310, 790, 36, YEL, "SHAPE")]
 toggles = [(310, 810, "HOLD"), (1450, 790, "SYNC")]
 
@@ -241,14 +243,23 @@ wire([(560, 790), (530, 880), (420, 900), (340, 870)], col("e23b3b"), 3)
 bell(1170, 430, 92, col(PINK))
 plastic(rbox(1010, 200, 1170, 360, 14), col(BLUE), height=10)
 for x, y in ((1026, 216), (1154, 216), (1026, 344), (1154, 344)): screw(x, y, 6)
-plastic(rbox(1360, 210, 1440, 480, 12), col(PURP), height=8)
+plastic(rbox(1362, 212, 1438, 288, 12), col(PURP), height=8); plastic(rbox(1362, 402, 1438, 478, 12), col(PURP), height=8)
 # the LFO: a teal rail, the sync switch on a yellow block, one LED
 plastic(rbox(960, 755, 1360, 825, 12), col(TEAL), height=8)
 plastic(rbox(1415, 755, 1485, 825, 10), col(PINK), height=8)
 led(1310, 705, True)
 # the cord, coiled, running from the drones over to the LFO
-coil([(70, 985), (240, 915), (520, 965), (880, 915), (960, 965)], col(TEAL), 9, 1.0)
+coil([(880, 40), (878, 300), (882, 600), (879, 990)], col(TEAL), 8, 0.55)
 
+for name, x0, y0, x1, y1, c in SEC:
+    for bx, by in ((x0 + 34, y0 + 34), (x1 - 34, y0 + 34), (x0 + 34, y1 - 34), (x1 - 34, y1 - 34)):
+        dx, dy = (xx - S(bx)) / S(15), (yy - S(by)) / S(15); dd = np.sqrt(dx * dx + dy * dy)
+        ringm = np.clip((1 - dd) * S(15) * 0.6, 0, 1)
+        lit = np.clip(-(dx * L[0] + dy * L[1]), -1, 1)
+        rgb = np.stack([0.86 + 0.1 * lit] * 3, -1) * np.array([0.95, 1.0, 1.0])
+        rgb = rgb * (0.85 + 0.15 * np.cos(dd * 9))[..., None]
+        put(ringm * 0.75, np.clip(rgb, 0, 1), 6)
+        screw(bx, by, 6)
 img[:] = img * (1 - ia[..., None]) + inner * ia[..., None]
 
 # ---------------- the acrylic: its ribs (the section walls), clear with bright edges
@@ -304,6 +315,30 @@ shade = 1 - 0.38 * sh[..., None] * (1 - 0.55 * np.clip(tint, 0, 1))
 img[:] = img * shade
 sh2 = blur(nd_shift(ta, (S(4), S(3)), order=0), 2)
 over(img, (0, 0, 0), sh2 * 0.0)
+# each section a piece of coloured see-through plastic, like the 90s consoles
+for name, x0, y0, x1, y1, c in SEC:
+    sm = rbox(x0, y0, x1, y1, 16)
+    tc = col(TINT[name])
+    # what is beneath: bent a little at the rim (refraction), hazed, then coloured
+    dist_in = np.minimum.reduce([xx - S(x0), S(x1) - xx, yy - S(y0), S(y1) - yy]) / SS
+    rim = np.clip(1 - dist_in / 30, 0, 1) * sm
+    bent = np.stack([nd_shift(img[..., k], (S(3), S(3)), order=1) for k in range(3)], -1)
+    under = img * (1 - rim[..., None]) + bent * rim[..., None]
+    under = under * 0.75 + blur(under, 2.5) * 0.25
+    trans = 0.58 + 0.42 * tc
+    col_ = under * trans + tc * 0.05
+    # thicker at the rim: deeper colour, and the edge glows with the light it carries
+    col_ = col_ * (1 - 0.35 * rim[..., None] * (1 - tc)) + tc * (0.25 * rim ** 2)[..., None]
+    gy, gx = np.gradient(blur(sm, 1.2))
+    lit = np.clip(-(gx * L[0] + gy * L[1]) * 12 * SS, -1, 1)
+    col_ += (np.clip(lit, 0, 1) * 0.45)[..., None] * (0.6 + 0.4 * tc)
+    col_ -= (np.clip(-lit, 0, 1) * 0.15)[..., None]
+    img[:] = img * (1 - sm[..., None]) + np.clip(col_, 0, 1) * sm[..., None]
+for gx_, gy_ in GLOWS:
+    g = np.exp(-(((xx - S(gx_)) ** 2 + (yy - S(gy_)) ** 2) / (S(16) ** 2)))
+    img[:] = 1 - (1 - img) * (1 - g[..., None] * col("ff3a2a") * 0.9)
+    g2 = np.exp(-(((xx - S(gx_)) ** 2 + (yy - S(gy_)) ** 2) / (S(40) ** 2)))
+    img[:] += g2[..., None] * col("ff4a30") * 0.18
 # stickers, like the phone's keypad card
 for m, c, name, cx, cy in stick:
     gy, gx = np.gradient(blur(m, 1.0)); e = np.clip(-(gx * L[0] + gy * L[1]) * 10 * SS, -1, 1)
