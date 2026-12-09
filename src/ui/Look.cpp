@@ -2379,9 +2379,11 @@ void drawClearFrame(Graphics &g, Rectangle<float> r)
                           Rectangle<float>(r.getX(), r.getY(), r.getWidth(), highest - 3.0f)}) {
             if (band.getHeight() < 4.0f)
                 continue;
-            g.setGradientFill(ColourGradient(Colour(0xffa8adb6), band.getX(), band.getY(), Colour(0xff3a3d44), band.getX(), band.getBottom(), false));
+            const bool top = band.getY() <= r.getY() + 0.5f;   /* (the top: a dark smoked plate under the name and the displays) */
+            g.setGradientFill(top ? ColourGradient(Colour(0xff2e3036), band.getX(), band.getY(), Colour(0xff15161a), band.getX(), band.getBottom(), false)
+                                  : ColourGradient(Colour(0xffa8adb6), band.getX(), band.getY(), Colour(0xff3a3d44), band.getX(), band.getBottom(), false));
             g.fillRect(band);
-            ColourGradient st(Colours::white.withAlpha(0.55f), band.getX() + band.getWidth() * 0.28f, band.getCentreY(), Colours::white.withAlpha(0.0f), band.getX() + band.getWidth() * 0.62f, band.getCentreY(), true);
+            ColourGradient st(Colours::white.withAlpha(top ? 0.12f : 0.55f), band.getX() + band.getWidth() * 0.28f, band.getCentreY(), Colours::white.withAlpha(0.0f), band.getX() + band.getWidth() * 0.62f, band.getCentreY(), true);
             g.setGradientFill(st);
             g.fillRect(band.withHeight(band.getHeight() * 0.45f).translated(0.0f, band.getHeight() * 0.12f));
             for (int i = 0; i < (int)(band.getHeight() * 3.0f); i++) {
