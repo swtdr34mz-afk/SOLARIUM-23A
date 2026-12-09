@@ -219,7 +219,7 @@ void Builder::classic(int d, R r)
     }
     text({x + 222, y + 38, 70, 10}, "1  2  3  4  5", 8.0f);
     knob(pid("d%d_volt", d).toRawUTF8(), "VOLT", KS::blue, {x + 222, y + 52, 72, 84}, 66.0f, true);
-    text({x + 222, y + 134, 72, 11}, "down  |  fm", 8.5f);
+    text({x + 222, y + 142, 72, 11}, "down  |  fm", 8.5f);
     dots((float)x + 8.0f, (float)y + 150.0f, (float)r.getRight() - 8.0f, (float)y + 150.0f);
     knob(pid("d%d_att", d).toRawUTF8(), "ATT", KS::slate, {x + 14, y + 162, 62, 76}, 50.0f, true);
     knob(pid("d%d_rls", d).toRawUTF8(), "RLS", KS::slate, {x + 80, y + 162, 62, 76}, 50.0f, true);

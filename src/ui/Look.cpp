@@ -1807,12 +1807,23 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts)
         g.setColour(wc.brighter(0.4f).withAlpha(0.7f));
         g.strokePath(w, PathStrokeType(0.5f), AffineTransform::translation(-0.3f, -0.3f));
     }
-    /* a moulded neon block under every knob, two screws in it */
+    /* under every knob its pot (a dark body, its corners peeking out); a moulded neon block under the big ones only */
     for (auto &p : parts) {
         if (!p.knob)
             continue;
+        if (p.R < 22.0f) {
+            auto b = Rectangle<float>(p.R * 1.75f, p.R * 1.75f).withCentre(p.r.getCentre());
+            Path pb;
+            pb.addRoundedRectangle(b, p.R * 0.18f);
+            DropShadow(Colours::black.withAlpha(0.25f), 3, {1, 2}).drawForPath(g, pb);
+            g.setGradientFill(ColourGradient(Colour(0xff5d6f8e), b.getX(), b.getY(), Colour(0xff2c3446), b.getRight(), b.getBottom(), false));
+            g.fillPath(pb);
+            g.setColour(Colours::white.withAlpha(0.25f));
+            g.drawRoundedRectangle(b.reduced(0.5f), p.R * 0.18f, 0.7f);
+            continue;
+        }
         const int grp = caseGroup(p.r.getCentre());
-        const Colour mc = MOUNT[grp][rnd.nextFloat() < 0.75f ? 0 : 1];
+        const Colour mc = MOUNT[grp][0];
         const float s = p.R * 2.45f, cr = p.R * 0.42f;
         auto b = Rectangle<float>(s, s).withCentre(p.r.getCentre());
         Path pb;
