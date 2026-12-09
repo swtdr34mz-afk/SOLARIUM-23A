@@ -1905,7 +1905,7 @@ namespace
 /* a board of the old kind: coloured solder mask, traces, a chip or two, resistors, blue caps, a red coil */
 void bigBoard(Graphics &g, Rectangle<float> b, Random &rnd)
 {
-    static const Colour masks[] = {Colour(0xffc8323a), Colour(0xff2a62c8), Colour(0xff2f8a56), Colour(0xff6a3fc4)};
+    static const Colour masks[] = {Colour(0xff9a2a32), Colour(0xff23509a), Colour(0xff256e46), Colour(0xff53339a)};
     const Colour bc = masks[rnd.nextInt(4)];
     Path pb;
     pb.addRoundedRectangle(b, 3.0f);
@@ -2025,7 +2025,7 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
             const float w = jmin(s.getWidth() - 10.0f, 90.0f + rs.nextFloat() * 110.0f), h = jmin(s.getHeight() - 10.0f, 50.0f + rs.nextFloat() * 70.0f);
             bigBoard(g, Rectangle<float>(w, h).withPosition(s.getX() + rs.nextFloat() * (s.getWidth() - w), s.getY() + rs.nextFloat() * (s.getHeight() - h)), rs);
         }
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 1; i++) {
             const float w = 26.0f + rs.nextFloat() * 30.0f, h = 18.0f + rs.nextFloat() * 22.0f;
             bracket(g, Rectangle<float>(w, h).withPosition(s.getX() + rs.nextFloat() * (s.getWidth() - w), s.getY() + rs.nextFloat() * (s.getHeight() - h)),
                     neon[rs.nextInt(5)]);
@@ -2078,9 +2078,9 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
         Rectangle<float> all = caseSecs[0].r;
         for (auto &s2 : caseSecs)
             all = all.getUnion(s2.r);
-        for (int k = 0; k < 3; k++) {
+        for (int k = 0; k < 2; k++) {
             std::vector<Point<float>> pts;
-            const float y0 = all.getY() + all.getHeight() * (0.18f + 0.3f * (float)k);
+            const float y0 = all.getY() + all.getHeight() * (0.30f + 0.38f * (float)k);
             for (int i = 0; i <= 7; i++)
                 pts.push_back({all.getX() - 20.0f + (all.getWidth() + 40.0f) * (float)i / 7.0f, y0 + (rnd.nextFloat() - 0.5f) * 90.0f});
             coilCord(g, pts, cords[k], 5.0f, 5.5f);
@@ -2162,10 +2162,10 @@ void clearPlastic(Image &img, const AffineTransform &t)
                 /* the plastic's own unevenness: thicker and thinner in soft clouds, a fine frosted grain */
                 const float cloud = vnoise(u / 70.0f + (float)(cs ? cs->slot * 7 : 0), v / 70.0f);
                 const float grain = (hash2(x, y) - 0.5f) * 0.035f;
-                const float clear = cs ? 0.18f : 0.30f;
+                const float clear = cs ? 0.10f : 0.22f;
                 for (int k = 0; k < 3; k++) {
-                    float under = a[k] * clear + m[k] * 0.32f + dp[k] * (0.68f - clear);
-                    float c = under * (0.30f + 0.70f * tc[k]) + tc[k] * (0.16f + 0.08f * cloud) + 0.025f;
+                    float under = a[k] * clear + m[k] * 0.26f + dp[k] * (0.74f - clear);
+                    float c = under * (0.22f + 0.62f * tc[k]) + tc[k] * (0.22f + 0.08f * cloud) + 0.02f;
                     c = c * (1.0f - 0.30f * rim * (1.0f - tc[k])) + tc[k] * 0.28f * rim * rim;
                     c += edge * (lit > 0.0f ? 0.50f * lit * (0.6f + 0.4f * tc[k]) : 0.20f * lit);
                     c += step * (lit > 0.0f ? 0.10f * lit : 0.05f * lit);
