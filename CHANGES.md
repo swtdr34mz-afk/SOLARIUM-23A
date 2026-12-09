@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.11.1
 - The names on the panel are now printed on it: screen-print ink under the panel's wear, no longer floating over it
 - No more cut-off or half-hidden names: each name fits its room and keeps clear of lines, parts and other names
 - One calm size for all control names
