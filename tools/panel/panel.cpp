@@ -186,6 +186,51 @@ int main(int argc, char **argv)
         FileOutputStream out(f);
         return out.openedOk() && PNGImageFormat().writeImageToStream(img, out) ? 0 : 1;
     }
+    if (!std::strcmp(argv[1], "--labels")) {   /* every printed name: inside its section, clear of lines, parts and other names */
+        SolarisProcessor proc;
+        std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
+        ed->setSize(SolarisEditor::W, SolarisEditor::H);
+        std::function<s23::Page *(Component *)> findPage = [&](Component *c) -> s23::Page * {
+            if (auto *p = dynamic_cast<s23::Page *>(c)) return p;
+            for (auto *k : c->getChildren()) if (auto *p = findPage(k)) return p;
+            return nullptr;
+        };
+        auto *page = findPage(ed.get());
+        auto L = page->legends();
+        std::vector<Rectangle<float>> bodies;
+        for (auto *c : page->getChildren()) {
+            auto b = c->getBounds().toFloat();
+            if (auto *k = dynamic_cast<s23::Knob *>(c)) {
+                bodies.push_back(k->fader ? b.withTrimmedBottom(14.0f) : k->knobArea().translated(b.getX(), b.getY()).reduced(2.0f));
+                if (k->showValue) bodies.push_back(b.withTrimmedBottom(13.0f).withTop(b.getBottom() - 28.0f).reduced(2.0f, 1.0f));
+            }
+            else if (auto *w = dynamic_cast<s23::Switch *>(c)) bodies.push_back(w->bodyArea().translated(b.getX(), b.getY()));
+        }
+        int f = 0, squeezed = 0, smaller = 0;
+        for (size_t i = 0; i < L.size(); i++) {
+            const auto &l = L[i];
+            if (l.squeeze < 0.999f) squeezed++;
+            if (l.size < 9.2f * s23::printScale - 0.01f) { smaller++; std::printf("smaller: '%s' %.1f\n", l.text.toRawUTF8(), l.size); }
+            auto ink = l.box;
+            for (size_t j = i + 1; j < L.size(); j++)
+                if (ink.expanded(1.0f).intersects(L[j].box)) { std::printf("names touch: '%s' / '%s'\n", l.text.toRawUTF8(), L[j].text.toRawUTF8()); f++; }
+            for (auto &b : bodies)
+                if (ink.intersects(b)) { auto o = ink.getIntersection(b); std::printf("over a part: '%s' by %.1fx%.1f\n", l.text.toRawUTF8(), o.getWidth(), o.getHeight()); f++; break; }
+            for (auto &t : page->texts)
+                if (!t.vertical && ink.intersects(t.r.reduced(2.0f, 3.0f))) { std::printf("over print: '%s' / '%s'\n", l.text.toRawUTF8(), t.text.toRawUTF8()); f++; }
+            bool inside = false;
+            for (auto &sr : page->sections)
+                if (sr.r.reduced(2.5f).contains(l.box)) inside = true;
+            if (!inside) { std::printf("on a section's edge: '%s' (%.0f,%.0f %.0fx%.0f)\n", l.text.toRawUTF8(), l.box.getX(), l.box.getY(), l.box.getWidth(), l.box.getHeight()); f++; }
+        }
+        for (auto &t : page->texts) {     /* the panel's own print: its box inside a section */
+            bool in = false;
+            for (auto &sr : page->sections) if (sr.r.reduced(2.0f).contains(t.r)) in = true;
+            if (!in) { std::printf("print past a section's edge: '%s'\n", t.text.toRawUTF8()); f++; }
+        }
+        std::printf("labels: %d names, %d narrowed, %d smaller, %d problems\n", (int)L.size(), squeezed, smaller, f);
+        return f == 0 ? 0 : 1;
+    }
     if (!std::strcmp(argv[1], "--size")) {   /* the size kept: a chosen size survives closing, a fit to a small screen does not overwrite it */
         int f = 0;
         {
@@ -229,6 +274,7 @@ int main(int argc, char **argv)
     float scale = argc > 2 ? (float)std::atof(argv[2]) : 1.0f;
     s23::innerLedsLit = std::getenv("S23_LEDS") != nullptr;
     SolarisProcessor proc;
+    if (auto *fe = std::getenv("S23_FINISH")) proc.uiFinish = std::atoi(fe);   /* (S23_FINISH=1: the other look) */
     std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize(SolarisEditor::W, SolarisEditor::H);
     static_cast<SolarisEditor *>(ed.get())->settle();   /* (the panel itself, not the picture shown while resizing) */

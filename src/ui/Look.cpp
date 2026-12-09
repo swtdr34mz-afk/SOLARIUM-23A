@@ -1703,6 +1703,16 @@ void drawLcd(Graphics &g, Rectangle<float> r)
 
 void drawLegend(Graphics &g, const String &s, Rectangle<float> r, float size, Colour c)
 {
+    if (clearCase() && c.isTransparent() && !s.containsChar('\n')) {   /* (one line of print: the same screen print as the names) */
+        float sz = size * printScale;
+        auto ink = textInk(s, sz, 1.0f);
+        const float fit = (r.getWidth() + 4.0f) / jmax(1.0f, ink.getWidth());
+        const float sq = jlimit(0.8f, 1.0f, fit);   /* (a little narrower, then a little smaller: never past its box) */
+        if (fit < sq)
+            sz *= fit / sq, ink = textInk(s, sz, sq);
+        drawPrint(g, s, {r.getCentreX(), r.getCentreY() - ink.getCentreY()}, sz, sq);
+        return;
+    }
     if (clearCase()) {                   /* neon ink: a hair of shadow under it keeps it clear of what shows through */
         g.setColour(Colour(0xff0c0a18).withAlpha(0.75f));
         g.setFont(font(Face::label, size * printScale));
@@ -1856,6 +1866,62 @@ inline float vnoise(float x, float y)   /* smooth value noise, 0..1 */
     return (a * (1.0f - fx) + b * fx) * (1.0f - fy) + (c * (1.0f - fx) + d * fx) * fy;
 }
 } // namespace
+
+Rectangle<float> textInk(const String &s, float size, float squeeze)
+{
+    GlyphArrangement ga;
+    ga.addLineOfText(font(Face::label, size), s, 0.0f, 0.0f);
+    Path p;
+    ga.createPath(p);
+    return p.getBounds().transformedBy(AffineTransform::scale(squeeze, 1.0f));
+}
+
+void drawPrint(Graphics &g, const String &s, Point<float> baseline, float size, float squeeze)
+{
+    /* screen print: the ink laid on the surface, not a sharp overlay - a little uneven (thinner in places, the
+     * odd pinhole), with only the faint dark rim of its edge. It is drawn under the panel's wear and light, so
+     * scuffs, dust and the lamp's sheen pass over the letters as over the rest of the panel. */
+    const float dev = jlimit(1.0f, 8.0f, (float)g.getInternalContext().getPhysicalPixelScaleFactor());
+    GlyphArrangement ga;
+    ga.addLineOfText(font(Face::label, size), s, 0.0f, 0.0f);
+    Path path;
+    ga.createPath(path);
+    const auto ib = path.getBounds();
+    path.applyTransform(AffineTransform::scale(squeeze, 1.0f).translated(baseline.x - (ib.getCentreX() * squeeze), baseline.y));
+    const auto area = path.getBounds().expanded(2.0f);
+    const int W = jmax(1, (int)std::ceil(area.getWidth() * dev)), H = jmax(1, (int)std::ceil(area.getHeight() * dev));
+    Image m(Image::SingleChannel, W, H, true);
+    {
+        Graphics mg(m);
+        mg.addTransform(AffineTransform::translation(-area.getX(), -area.getY()).scaled(dev));
+        mg.setColour(Colours::white);
+        mg.fillPath(path);
+    }
+    const Colour inkC = ink();
+    Image inkI(Image::ARGB, W, H, true), rim(Image::ARGB, W, H, true);
+    {
+        Image::BitmapData md(m, Image::BitmapData::readOnly), id(inkI, Image::BitmapData::writeOnly), rd(rim, Image::BitmapData::writeOnly);
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) {
+                const float a = md.getPixelColour(x, y).getFloatAlpha();
+                if (a <= 0.0f)
+                    continue;
+                const float u = area.getX() + (float)x / dev, v = area.getY() + (float)y / dev;
+                /* the ink's body: a touch thinner in soft patches, a fine grain, now and then a pinhole */
+                float body = 0.97f + 0.03f * vnoise(u * 0.55f, v * 0.55f) + 0.03f * vnoise(u * 2.3f, v * 2.3f);
+                if (hash2((int)std::floor(u * 3.0f) + 7919, (int)std::floor(v * 3.0f)) > 0.988f)
+                    body *= 0.45f;
+                id.setPixelColour(x, y, inkC.withAlpha(jlimit(0.0f, 1.0f, a * body)));
+                rd.setPixelColour(x, y, Colour(0xff0a0912).withAlpha(a * 0.6f));
+            }
+    }
+    /* the rim: the ink's edge, a fraction of a pixel's shadow down and right - only enough to lift it off the light */
+    g.setOpacity(1.0f);                  /* (an image takes the colour's alpha: whatever was set before) */
+    g.drawImage(rim, area.translated(0.5f, 0.6f));
+    g.drawImage(rim, area.translated(0.15f, 0.2f), RectanglePlacement::stretchToFit);   /* (and a hair round it all) */
+    g.drawImage(inkI, area);
+}
+
 
 void setCaseSections(const std::vector<std::pair<Rectangle<float>, String>> &s)
 {
@@ -2164,7 +2230,7 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
         }
     /* under every knob its pot: a blue body, a bright bushing */
     for (auto &p : parts) {
-        if (!p.knob)
+        if (!p.knob || p.nut)
             continue;
         auto b = Rectangle<float>(p.R * 1.8f, p.R * 1.8f).withCentre(p.r.getCentre());
         Path pb;
@@ -2236,7 +2302,12 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
         }
     /* the controls on top throw their shadows through the plastic, down onto all this */
     for (auto &p : parts) {
-        if (p.knob) {
+        if (p.nut) {                     /* a toggle: a small round shadow of its nut and washer */
+            auto c = p.r.getCentre().translated(3.0f, 3.0f);
+            ColourGradient cg(Colours::black.withAlpha(0.3f), c.x, c.y, Colours::transparentBlack, c.x + p.R * 1.8f, c.y, true);
+            g.setGradientFill(cg);
+            g.fillEllipse(Rectangle<float>(p.R * 3.6f, p.R * 3.6f).withCentre(c));
+        } else if (p.knob) {
             auto c = p.r.getCentre().translated(p.R * 0.55f + 4.0f, p.R * 0.45f + 3.5f);
             ColourGradient cg(Colours::black.withAlpha(0.35f), c.x, c.y, Colours::transparentBlack, c.x + p.R * 1.6f, c.y, true);
             cg.addColour(0.5, Colours::black.withAlpha(0.22f));
