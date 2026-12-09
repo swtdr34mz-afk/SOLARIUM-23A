@@ -992,7 +992,7 @@ void plasticCap(Graphics &g, Point<float> c, float R, float ang, Colour col, Ran
             if (dn < 0.006f + grime * 0.006f)   /* dust on the top */
                 return {0.55f, 0.55f, 0.52f, 0.0f, 0.9f, 0.05f};
             const float th = std::exp(-((u - tx) * (u - tx) + (v - ty) * (v - ty)) / 0.10f);   /* a thumb's polish */
-            return {cr, cg, cb, 0.0f, 0.20f - 0.08f * th, 1.0f + 0.3f * th};   /* glossy moulded plastic: the lamp in it */
+            return {0.30f + cr * 0.5f, 0.31f + cg * 0.5f, 0.33f + cb * 0.5f, 1.0f, 0.24f - 0.08f * th, 1.0f};   /* glossy, nearly gunmetal: the room in it */
         }
         if (r > rS) {                    /* grime settled between the ribs */
             const float th = std::atan2(v, u);
@@ -1001,7 +1001,7 @@ void plasticCap(Graphics &g, Point<float> c, float R, float ang, Colour col, Ran
             if (rib < 0.25f && n < grime * 0.6f)
                 return {cr * 0.45f, cg * 0.45f, cb * 0.45f, 0.0f, 0.6f, 0.2f};
         }
-        return {0.42f + cr * 0.6f, 0.43f + cg * 0.6f, 0.45f + cb * 0.6f, 1.0f, 0.30f, 0.9f};   /* the fluting: a silvery, metallic shimmer */
+        return {0.55f + cr * 0.5f, 0.56f + cg * 0.5f, 0.58f + cb * 0.5f, 1.0f, 0.26f, 1.0f};   /* the fluting: a silvery shimmer */
     };
     auto cover = [&](float u, float v) { return jlimit(0.0f, 1.0f, (1.0f - std::sqrt(u * u + v * v)) * (float)px + 0.5f); };
     softShadow(g, c, R * 0.95f, R * 1.22f, 0.40f, {R * 0.06f, R * 0.09f});   /* (it stands on the plastic: a short shadow) */
