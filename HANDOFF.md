@@ -5,5 +5,5 @@
   small knobs, neon blocks under the big ones, wires, coiled cords in the gaps, small boards/bells/screw bosses in
   free places, neon plastic knobs (plasticCap), softbox/scratches/dust/fingerprints on top. Code: src/ui/Look.cpp
   ("the CLEAR case"), Page::render in Sections.cpp. Renders: CI job `panel` (artifact SOLARIUM-panel).
-- Open: feedback on the full panel; then remove `hold`, mark ready.
+- Open (9.12. afternoon): feedback on knobs (gunmetal gloss, plasticCap) and the inner LEDs (light image per LED in clearPlastic, InnerGlow overlay in Sections.h); faders and cartridges not restyled yet; then remove hold.
 - Concept scripts: tools/concept/ (not part of the build).
