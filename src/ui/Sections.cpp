@@ -26,6 +26,8 @@ void Page::render(Image &img, const AffineTransform &t, float tileScale, Point<i
             std::vector<Rectangle<float>> print;   /* (the print: nothing inside sits right under it) */
             for (auto &tx : texts)
                 print.push_back(tx.r);
+            for (auto &l : legends())
+                print.push_back(l.box);
             for (auto &sr : sections)
                 if (sr.title.isNotEmpty())
                     print.push_back(sectionTab(sr.r, sr.title));
@@ -59,10 +61,110 @@ std::vector<CasePart> Page::parts() const
         if (auto *k = dynamic_cast<Knob *>(c); k != nullptr && !k->fader) {
             auto ka = k->knobArea().translated(b.getX(), b.getY());
             v.push_back({ka, true, jmin(ka.getWidth(), ka.getHeight()) * 0.5f * (k->ticks ? 0.72f : 0.84f), b});
+        } else if (auto *w = dynamic_cast<Switch *>(c); w != nullptr) {
+            /* (a switch: only its nut or button stands on the plastic - not a box the size of the control,
+             * which put a square shadow and a square hole in the light under it) */
+            auto ba = w->bodyArea().translated(b.getX(), b.getY());
+            if (w->style == SW::toggle)
+                v.push_back({ba, true, ba.getWidth() * 0.5f, b, true});
+            else
+                v.push_back({ba, false, 0.0f, b});
         } else
             v.push_back({b, false, 0.0f, b});
     }
     return v;
+}
+
+std::vector<Page::Legend> Page::legends() const
+{
+    struct Item {
+        Rectangle<float> comp, band;     /* the control; the strip its name is centred on */
+        String text;
+        float size;
+        Rectangle<float> body;           /* the part itself (knob, nut, button, key): the name stays below it */
+    };
+    std::vector<Item> items;
+    for (auto *c : getChildren()) {
+        if (!c->isVisible())
+            continue;
+        const auto b = c->getBounds().toFloat();
+        if (auto *k = dynamic_cast<Knob *>(c); k != nullptr && k->legend.isNotEmpty())
+            items.push_back({b, b.withTop(b.getBottom() - 13.0f), k->legend, 9.2f,   /* (one size for every name: calmer than a few large ones) */
+                             k->fader ? b.withTrimmedBottom(14.0f)
+                                      : (k->showValue ? b.withTrimmedBottom(13.0f).withTop(b.getBottom() - 28.0f)   /* (its value window) */
+                                                      : k->knobArea().translated(b.getX(), b.getY()).reduced(2.0f))});
+        else if (auto *w = dynamic_cast<Switch *>(c); w != nullptr && w->legend.isNotEmpty())
+            items.push_back({b, b.withTop(b.getBottom() - (w->style == SW::key ? 14.0f : 13.0f)), w->legend, w->style == SW::key ? 10.0f : 9.2f,
+                             w->bodyArea().translated(b.getX(), b.getY())});
+    }
+    std::vector<Rectangle<float>> bodies;   /* (every part on the panel: names keep clear of them all) */
+    for (auto *c : getChildren())
+        if (c->isVisible() && c != glow) {
+            const auto b = c->getBounds().toFloat();
+            if (auto *k = dynamic_cast<Knob *>(c))
+                bodies.push_back(k->fader ? b.withTrimmedBottom(14.0f) : k->knobArea().translated(b.getX(), b.getY()).reduced(2.0f));
+            else if (auto *w = dynamic_cast<Switch *>(c))
+                bodies.push_back(w->bodyArea().translated(b.getX(), b.getY()));
+        }
+    auto sectionOf = [this](Point<float> p) {
+        Rectangle<float> best;
+        for (auto &s : sections)
+            if (s.r.contains(p) && (best.isEmpty() || s.r.getWidth() * s.r.getHeight() < best.getWidth() * best.getHeight()))
+                best = s.r;
+        return best;
+    };
+    std::vector<Legend> out;
+    for (size_t i = 0; i < items.size(); i++) {
+        const auto &it = items[i];
+        const float cx = it.band.getCentreX(), cy = it.band.getCentreY();
+        /* the room: half the way to the next name on the row, and the section's inner edge */
+        float left = cx - (it.comp.getWidth() * 0.5f + 14.0f), right = cx + (it.comp.getWidth() * 0.5f + 14.0f);
+        for (size_t j = 0; j < items.size(); j++) {
+            if (j == i || std::abs(items[j].band.getCentreY() - cy) > 12.0f)
+                continue;
+            const float ox = items[j].band.getCentreX();
+            if (ox > cx)
+                right = jmin(right, (cx + ox) * 0.5f - 2.0f);
+            else if (ox < cx)
+                left = jmax(left, (cx + ox) * 0.5f + 2.0f);
+        }
+        for (auto &t : texts)             /* (the panel's own print on the row) */
+            if (!t.vertical && std::abs(t.r.getCentreY() - cy) < 12.0f) {
+                if (t.r.getX() >= cx)
+                    right = jmin(right, t.r.getX() - 3.0f);
+                else if (t.r.getRight() <= cx)
+                    left = jmax(left, t.r.getRight() + 3.0f);
+            }
+        const auto sec = sectionOf(it.comp.getCentre());
+        if (!sec.isEmpty())
+            left = jmax(left, sec.getX() + 5.0f), right = jmin(right, sec.getRight() - 5.0f);
+        const float half = jmax(4.0f, jmin(cx - left, right - cx));
+        float size = it.size * printScale, squeeze = 1.0f;
+        auto ink = textInk(it.text, size, 1.0f);
+        if (ink.getWidth() > 2.0f * half) {   /* too long: a little narrower, then (only then) a little smaller */
+            squeeze = jmax(0.8f, 2.0f * half / ink.getWidth());
+            if (ink.getWidth() * squeeze > 2.0f * half)
+                size *= 2.0f * half / (ink.getWidth() * squeeze);
+            ink = textInk(it.text, size, squeeze);
+        }
+        /* the letters: centred on the strip, clear of its own part above, and of the section's edge below
+         * (the room measured on the letters themselves: a name without descenders can sit lower) */
+        float top = it.body.getBottom() + 1.5f, bottom = sec.isEmpty() ? 1e9f : sec.getBottom() - 3.5f;
+        for (auto &b : bodies)           /* (a part right under the name - a knob of the next row - bounds it too) */
+            if (b.getX() < cx + ink.getWidth() * 0.5f && b.getRight() > cx - ink.getWidth() * 0.5f && b.getY() > cy - 2.0f && b != it.body)
+                bottom = jmin(bottom, b.getY() - 1.5f);
+        if (ink.getHeight() > bottom - top) {   /* (no room: a little smaller, never over the line) */
+            const float k = jmax(0.8f, (bottom - top) / ink.getHeight());
+            size *= k;
+            ink = textInk(it.text, size, squeeze);
+        }
+        float base = cy - ink.getCentreY();     /* (baseline: the ink's middle on the strip's middle) */
+        base = jmax(base, top - ink.getY());
+        base = jmin(base, bottom - ink.getBottom());
+        const auto box = ink.withPosition(cx - ink.getWidth() * 0.5f, base + ink.getY());
+        out.push_back({box, {cx, base}, it.text, size, squeeze});
+    }
+    return out;
 }
 
 void Page::invalidate()
@@ -159,6 +261,10 @@ void Page::paintBackground(Graphics &g, float px)
             g.drawText(t.text, rr, Justification::centred, false);
         } else
             drawLegend(g, t.text, t.r, t.size);
+    }
+    for (auto &l : legends()) {          /* the controls' names: in the same ink, under the same wear */
+        inkSlot = caseGroup(l.box.getCentre());
+        drawPrint(g, l.text, l.baseline, l.size, l.squeeze);
     }
     inkSlot = -1;
     if (extra)
@@ -406,8 +512,8 @@ void Builder::sequencer(R r)
     dots((float)bx - 4.0f, (float)y + 24.0f, (float)bx - 4.0f, (float)y + 144.0f);
     sw("seq_run", "run", SW::toggle, {bx + 6, y + 28, 34, 54});
     knob("seq_rate", "pulser", KS::slate, {bx + 44, y + 22, 66, 74}, 54.0f, true);
-    knob("seq_stages", "stages", KS::black, {bx + 116, y + 22, 64, 76}, 34.0f);
-    knob("seq_clock", "clock", KS::black, {bx + 184, y + 22, 72, 76}, 34.0f);
+    knob("seq_stages", "stages", KS::black, {bx + 116, y + 18, 64, 72}, 32.0f);   /* (its name clear of depth below) */
+    knob("seq_clock", "clock", KS::black, {bx + 184, y + 18, 72, 72}, 32.0f);
     knob("seq_dest", "dest", KS::black, {bx + 4, y + 92, 92, 56}, 26.0f);
     knob("seq_depth", "depth", KS::light, {bx + 116, y + 90, 64, 58}, 40.0f);
 }
@@ -420,7 +526,7 @@ void Builder::light(R r)
     knob("orbit_rate", "rate", KS::slate, {x + 6, y + 90, 60, 58}, 40.0f);
     knob("orbit_width", "width", KS::light, {x + 66, y + 90, 60, 58}, 40.0f);
     add(new Lamp(Lamp::orbit, meters.light), {x + 112, y + 26, 92, 92});
-    text({x + 112, y + 124, 102, 14}, "the drones' orbit", 8.0f);
+    text({x + 112, y + 124, r.getWidth() - 118, 14}, "the drones' orbit", 8.0f);   /* (inside the section) */
 }
 
 void Builder::droneKeys(R r)

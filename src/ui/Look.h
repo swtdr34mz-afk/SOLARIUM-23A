@@ -53,6 +53,7 @@ struct CasePart {
     bool knob;                           /* a knob: a neon block under it, a round shadow */
     float R;                             /* (a knob's radius) */
     juce::Rectangle<float> all;          /* the whole control with its legend */
+    bool nut = false;                    /* a toggle: round, but no pot under it (only its shadow) */
 };
 void drawClearInside(juce::Graphics &, const std::vector<CasePart> &parts, const std::vector<juce::Rectangle<float>> &print);
 /* the plastic itself, pixel by pixel over what is beneath: coloured, a little hazy, deeper at its rim, the rim lit */
@@ -71,6 +72,11 @@ enum class Face { label, title, logo, mono };
 /* the print's size: the desktop panel prints its legends larger than set, readable at the window's usual size (the
  * panel is mostly shown at about 0.8 of its size); 1 for pictures made of the panel alone */
 inline float printScale = 1.0f;
+/* the letters' own outline (their ink, not the font's box), set on a baseline starting at x = 0 */
+juce::Rectangle<float> textInk(const juce::String &s, float size, float squeeze);
+/* a name printed on the panel: screen-printed ink, a little uneven, sitting on the surface (not a crisp overlay);
+ * centred on x, standing on the baseline y */
+void drawPrint(juce::Graphics &g, const juce::String &s, juce::Point<float> baseline, float size, float squeeze);
 /* the fonts and pictures: held from the first editor's opening to the last one's closing */
 void acquireResources();
 void releaseResources();

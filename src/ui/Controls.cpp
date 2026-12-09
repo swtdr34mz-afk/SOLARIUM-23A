@@ -112,14 +112,17 @@ void Knob::paintFace(Graphics &g)
     auto r = getLocalBounds().toFloat();
     if (fader) {                         /* a fader: the whole height but its name */
         drawFader(g, r.withTrimmedBottom(legend.isNotEmpty() ? 13.0f : 0.0f), param.getValue(), seed);
-        if (legend.isNotEmpty())
+        if (legend.isNotEmpty() && !printed())
             drawLegend(g, legend, r.removeFromBottom(13.0f), 10.5f);
         return;
     }
     inkSlot = caseGroup(getBoundsInParent().toFloat().getCentre());
     drawKnob(g, knobArea(), param.getValue(), style, bipolar, ticks, dynamic_cast<AudioParameterChoice *>(&param) != nullptr, seed);
-    if (legend.isNotEmpty())
-        drawLegend(g, legend, r.removeFromBottom(13.0f), 10.5f);
+    if (legend.isNotEmpty()) {
+        auto lg = r.removeFromBottom(13.0f);
+        if (!printed())
+            drawLegend(g, legend, lg, 10.5f);
+    }
     if (showValue) {
         auto v = r.removeFromBottom(15.0f).reduced(2.0f, 1.0f);
         drawLcd(g, v);
@@ -176,6 +179,21 @@ void Switch::paint(Graphics &g)
     snap.paint(*this, g, String(on() ? 1 : 0) + (down ? "d" : "u") + String(finish()), [this](Graphics &ig) { paintFace(ig); });
 }
 
+Rectangle<float> Switch::bodyArea() const
+{
+    auto r = getLocalBounds().toFloat();
+    if (style == SW::key)
+        return r.withTrimmedBottom(14.0f);
+    if (legend.isNotEmpty())
+        r.removeFromBottom(13.0f);
+    if (style == SW::toggle) {           /* (the washer round the nut: the toggle's lever stands above it) */
+        auto t = r.withSizeKeepingCentre(jmin(r.getWidth(), 22.0f), jmin(r.getHeight(), 34.0f));
+        const float u = jmin(t.getWidth() / 17.0f, t.getHeight() / 28.0f);
+        return Rectangle<float>(13.0f * u, 13.0f * u).withCentre(t.getCentre().translated(0.0f, -t.getHeight() * 0.07f));
+    }
+    return r.withSizeKeepingCentre(jmin(r.getWidth(), 22.0f), jmin(r.getHeight(), 22.0f));
+}
+
 void Switch::paintFace(Graphics &g)
 {
     inkSlot = caseGroup(getBoundsInParent().toFloat().getCentre());
@@ -183,7 +201,8 @@ void Switch::paintFace(Graphics &g)
     if (style == SW::key) {              /* a drone key: its number printed below */
         auto lg = r.removeFromBottom(14.0f);
         drawDroneKey(g, r, on(), down);
-        drawLegend(g, legend, lg, 11.0f);
+        if (!printed())
+            drawLegend(g, legend, lg, 11.0f);
         return;
     }
     auto lg = legend.isNotEmpty() ? r.removeFromBottom(13.0f) : Rectangle<float>();
@@ -193,7 +212,7 @@ void Switch::paintFace(Graphics &g)
         /* (the black ON buttons stay dark: their state is in the row of lamps, as on the instrument) */
         drawButton(g, r.withSizeKeepingCentre(jmin(r.getWidth(), 22.0f), jmin(r.getHeight(), 22.0f)), (style == SW::buttonGrey || clearCase()) && on(),
                    down, style == SW::buttonGrey);
-    if (legend.isNotEmpty())
+    if (legend.isNotEmpty() && !printed())
         drawLegend(g, legend, lg, 10.0f);
 }
 

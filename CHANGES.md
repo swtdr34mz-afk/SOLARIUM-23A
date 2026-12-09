@@ -7,6 +7,11 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- The names on the panel are now printed on it: screen-print ink under the panel's wear, no longer floating over it
+- No more cut-off or half-hidden names: each name fits its room and keeps clear of lines, parts and other names
+- One calm size for all control names
+- Toggle switches no longer show a square around them over the lit case
+- Step sequencer: stages and clock moved up a little, so stages clears the depth knob
 
 ## 1.11.0
 - New look: CLEAR - every section a tile of cloudy neon plastic lit from behind, set in a brushed-steel frame with a polished rim; boards, wires and coiled cords half seen inside, four LEDs blinking under the plastic

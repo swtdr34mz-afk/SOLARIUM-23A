@@ -73,6 +73,16 @@ struct Page : juce::Component {
     int tabAt(juce::Point<float>) const;
     void setZoom(juce::Rectangle<float> r);   /* the section shown large (empty: none): drawn sharp at its size */
     void invalidate();                   /* the look changed: the background drawn again */
+    /* the controls' names, printed on the panel itself (not on the controls): each fitted to its room - up to its
+     * neighbours on the row and the edge of its section - and never over a line, another name or a part */
+    struct Legend {
+        juce::Rectangle<float> box;      /* the letters' ink (page units) */
+        juce::Point<float> baseline;     /* centred on x, standing on y */
+        juce::String text;
+        float size;                      /* font height */
+        float squeeze;                   /* horizontal scale (0.8 .. 1) */
+    };
+    std::vector<Legend> legends() const;
 
 private:
     void render(juce::Image &img, const juce::AffineTransform &t, float tileScale, juce::Point<int> tileOrigin);
@@ -95,6 +105,7 @@ struct Builder {
     {
         page.addAndMakeVisible(c);
         c->setBounds(r);
+        c->getProperties().set("printedLegend", true);   /* (its name printed on the panel: Page::legends) */
         return c;
     }
     void section(juce::Rectangle<int> r, const juce::String &title, Sec s = Sec::panel);

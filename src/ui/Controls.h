@@ -18,6 +18,9 @@ using APVTS = juce::AudioProcessorValueTreeState;
 bool liveResizing(const juce::Component &);
 
 /* a control's picture, drawn at the screen's pixel density and only again when its look (key) changes */
+/* a control on the panel: its name is printed on the panel (Page::legends), not drawn by the control itself */
+inline bool printedLegend(const juce::Component &c) { return (bool)c.getProperties()["printedLegend"]; }
+
 struct Snap {
     juce::Image img;
     float scale = 0.0f;
@@ -72,6 +75,7 @@ public:
     KS style;
     bool ticks = false;                  /* a printed scale around it */
     bool fader = false;                  /* a vertical fader (set by Builder::fader) */
+    bool printed() const { return printedLegend(*this); }
     bool showValue = false;              /* the value in an LCD under it (a choice: always) */
     float knobSize = 0.0f;               /* 0: as large as fits */
     juce::Rectangle<float> knobArea() const;
@@ -100,6 +104,8 @@ public:
     SW style;
     bool momentary = false;              /* on while pressed (the drone keys), else a press switches it */
     bool on() const { return param.getValue() >= 0.5f; }
+    bool printed() const { return printedLegend(*this); }
+    juce::Rectangle<float> bodyArea() const;   /* what stands on the panel: the switch's nut, the button, the key */
 
 private:
     Touch *touch;
