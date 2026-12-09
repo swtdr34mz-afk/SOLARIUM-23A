@@ -7,6 +7,10 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] New look: CLEAR - every section a tile of cloudy neon plastic lit from behind, set in a brushed-steel frame with a polished rim; boards, wires and coiled cords half seen inside, four LEDs blinking under the plastic
+- Chrome knobs that mirror the neon round them, pyramid-cut keys (cyan glass on the touch strip, brushed silver for the drone voices), a glowing ON key per oscillator
+- The orbit display tidied: the dome under DRIFT, its three modes listed beside it
+- The old black panel stays as RELIC in the finish menu
 
 ## 1.10.0
  New: separate outputs - Drone 1-6, VCO A and VCO B each get a stereo output of their own (switch them on in the DAW). OUTS in the bottom strip: MIX keeps everything in the main output too, SPLIT plays a channel with its own output only there

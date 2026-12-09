@@ -3,6 +3,7 @@
 /* The plugin's panel as a picture, drawn by its own editor without a host:  s23_panel <out.png> [scale]
  * s23_panel --rightclick: every control right-clicked and right-dragged in a (pretend) host: no value
  * may change, and in the host each control's click opens the host's menu for its parameter */
+#include <cstdlib>
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "Controls.h"
@@ -226,6 +227,7 @@ int main(int argc, char **argv)
         return 0;
     }
     float scale = argc > 2 ? (float)std::atof(argv[2]) : 1.0f;
+    s23::innerLedsLit = std::getenv("S23_LEDS") != nullptr;
     SolarisProcessor proc;
     std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize(SolarisEditor::W, SolarisEditor::H);

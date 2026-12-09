@@ -363,7 +363,7 @@ void SolarisProcessor::setStateInformation(const void *data, int sizeInBytes)
             auto state = juce::ValueTree::fromXml(*xml);
             program = juce::jlimit(0, juce::jmax(0, programCount() - 1), (int)state.getProperty("program", 0));
             uiScale = juce::jlimit(0.5f, 1.5f, (float)state.getProperty("uiScale", 0.8f));
-            uiFinish = juce::jlimit(0, 4, (int)state.getProperty("uiFinish", 0));
+            uiFinish = juce::jlimit(0, 1, (int)state.getProperty("uiFinish", 0));
             splitOuts = state.getProperty("outs", "MIX").toString() == "SPLIT";
             state.removeProperty("outs", nullptr);
             if (state.hasProperty("midimap"))   /* (older projects: the map last used stays) */

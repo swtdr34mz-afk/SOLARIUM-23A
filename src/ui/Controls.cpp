@@ -102,7 +102,7 @@ bool liveResizing(const Component &c)
 /* (drawn again only when it turns: the Mac may repaint everything at once, and a resize only stretches it) */
 void Knob::paint(Graphics &g)
 {
-    String key = String(param.getValue(), 6) + (showValue ? param.getCurrentValueAsText() : String());
+    String key = String(param.getValue(), 6) + (showValue ? param.getCurrentValueAsText() : String()) + String(finish());
     snap.paint(*this, g, key, [this](Graphics &ig) { paintFace(ig); });
 }
 
@@ -116,6 +116,7 @@ void Knob::paintFace(Graphics &g)
             drawLegend(g, legend, r.removeFromBottom(13.0f), 10.5f);
         return;
     }
+    inkSlot = caseGroup(getBoundsInParent().toFloat().getCentre());
     drawKnob(g, knobArea(), param.getValue(), style, bipolar, ticks, dynamic_cast<AudioParameterChoice *>(&param) != nullptr, seed);
     if (legend.isNotEmpty())
         drawLegend(g, legend, r.removeFromBottom(13.0f), 10.5f);
@@ -172,11 +173,12 @@ Switch::Switch(APVTS &s, const String &id, const String &leg, SW st, Touch *t)
 
 void Switch::paint(Graphics &g)
 {
-    snap.paint(*this, g, String(on() ? 1 : 0) + (down ? "d" : "u"), [this](Graphics &ig) { paintFace(ig); });
+    snap.paint(*this, g, String(on() ? 1 : 0) + (down ? "d" : "u") + String(finish()), [this](Graphics &ig) { paintFace(ig); });
 }
 
 void Switch::paintFace(Graphics &g)
 {
+    inkSlot = caseGroup(getBoundsInParent().toFloat().getCentre());
     auto r = getLocalBounds().toFloat();
     if (style == SW::key) {              /* a drone key: its number printed below */
         auto lg = r.removeFromBottom(14.0f);
@@ -189,7 +191,7 @@ void Switch::paintFace(Graphics &g)
         drawToggle(g, r.withSizeKeepingCentre(jmin(r.getWidth(), 22.0f), jmin(r.getHeight(), 34.0f)), on());
     else
         /* (the black ON buttons stay dark: their state is in the row of lamps, as on the instrument) */
-        drawButton(g, r.withSizeKeepingCentre(jmin(r.getWidth(), 22.0f), jmin(r.getHeight(), 22.0f)), style == SW::buttonGrey && on(),
+        drawButton(g, r.withSizeKeepingCentre(jmin(r.getWidth(), 22.0f), jmin(r.getHeight(), 22.0f)), (style == SW::buttonGrey || clearCase()) && on(),
                    down, style == SW::buttonGrey);
     if (legend.isNotEmpty())
         drawLegend(g, legend, lg, 10.0f);
@@ -238,6 +240,60 @@ XYPad::XYPad(APVTS &s, const String &xid, const String &yid, Touch *t)
  * top, leaning where X and Y are */
 void XYPad::paint(Graphics &g)
 {
+    if (clearCase()) {                   /* CLEAR: a frosted recess, a neon boot, a clear shaft, a neon ball */
+        auto r = getLocalBounds().toFloat().reduced(3.0f);
+        g.setColour(Colour(0xffd9e6f0).withAlpha(0.22f));
+        g.fillRoundedRectangle(r, 8.0f);
+        g.setColour(Colours::white.withAlpha(0.6f));
+        g.drawRoundedRectangle(r.reduced(0.6f), 8.0f, 1.0f);
+        g.setColour(Colours::black.withAlpha(0.25f));
+        g.drawRoundedRectangle(r.reduced(2.0f).translated(0.6f, 0.8f), 7.0f, 1.0f);
+        inkSlot = caseGroup(getBoundsInParent().toFloat().getCentre());
+        const Colour w = ink();
+        auto f = r.reduced(2.0f);
+        auto c = f.getCentre();
+        auto tri = [&](float dx, float dy) {
+            Path p;
+            Point<float> t(c.x + dx * (f.getWidth() * 0.5f - 9.0f), c.y + dy * (f.getHeight() * 0.5f - 9.0f));
+            p.addTriangle(t.x + dx * 5.0f, t.y + dy * 5.0f, t.x - dy * 5.0f - dx * 3.0f, t.y - dx * 5.0f - dy * 3.0f, t.x + dy * 5.0f - dx * 3.0f,
+                          t.y + dx * 5.0f - dy * 3.0f);
+            g.setColour(w);
+            g.fillPath(p);
+        };
+        tri(0, -1), tri(0, 1), tri(-1, 0), tri(1, 0);
+        auto area = f.reduced(20.0f);
+        Point<float> p(area.getX() + px.getValue() * area.getWidth(), area.getBottom() - py.getValue() * area.getHeight());
+        const Colour boot(0xff3a3c46);
+        const float B = jmin(f.getWidth(), f.getHeight()) * 0.30f;
+        {
+            auto sc = c.translated(B * 0.1f, B * 0.15f);
+            g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.4f), sc.x, sc.y, Colours::transparentBlack, sc.x + B * 1.3f, sc.y, true));
+            g.fillEllipse(Rectangle<float>(B * 2.6f, B * 2.6f).withCentre(sc));
+        }
+        for (int i = 6; i >= 0; i--) {   /* the boot: see-through neon rubber in folds */
+            float rr = B * (0.35f + 0.1f * (float)i);
+            auto bc = c + (p - c) * (0.06f * (float)(6 - i));
+            ColourGradient fold(boot.brighter(0.5f).withAlpha(0.75f), bc.x + LXf() * rr * 0.4f, bc.y + LYf() * rr * 0.4f, boot.darker(0.5f).withAlpha(0.8f), bc.x + rr, bc.y, true);
+            g.setGradientFill(fold);
+            g.fillEllipse(Rectangle<float>(rr * 2.0f, rr * 2.0f).withCentre(bc));
+        }
+        g.setColour(Colours::white.withAlpha(0.35f));   /* the clear shaft */
+        g.drawLine(Line<float>(c, p), 6.0f);
+        g.setColour(Colour(0xffc8d2dc));
+        g.drawLine(Line<float>(c, p), 2.0f);
+        const float kr = 15.0f;
+        g.setColour(Colours::black.withAlpha(0.45f));
+        g.fillEllipse(Rectangle<float>(kr * 2.1f, kr * 2.1f).withCentre(p.translated(2.5f, 4.0f)));
+        const Colour ball(0xffe0222a);   /* the ball: neon, half see-through, glowing at its rim */
+        ColourGradient bg(ball.brighter(0.6f), p.x + LXf() * kr * 0.5f, p.y + LYf() * kr * 0.5f, ball.darker(0.45f), p.x + kr, p.y + kr, true);
+        g.setGradientFill(bg);
+        g.fillEllipse(Rectangle<float>(kr * 2.0f, kr * 2.0f).withCentre(p));
+        g.setColour(ball.withAlpha(0.7f));
+        g.drawEllipse(Rectangle<float>(kr * 2.0f, kr * 2.0f).withCentre(p).reduced(1.0f), 1.6f);
+        g.setColour(Colours::white.withAlpha(0.6f));
+        g.fillEllipse(Rectangle<float>(8.0f, 5.0f).withCentre(p + Point<float>(LXf(), LYf()) * 7.0f));
+        return;
+    }
     auto r = getLocalBounds().toFloat().reduced(2.0f);
     g.setColour(Colour(0xff060606));
     g.fillRoundedRectangle(r, 5.0f);
@@ -531,6 +587,9 @@ void Plates::paint(Graphics &g)
         auto p = plate(i);
         bool lit = ks.isNoteOn(channel, baseNote(i));
         bool sel = edit && i == selected;
+        if (clearCase())                 /* CLEAR: a frosted key, lit from below */
+            drawPyramidKey(g, p, true, lit || sel, false, (uint32)(i * 977 + 3));
+        else {
         if (lit || sel) {
             g.setColour(AMBER_LED.withAlpha(sel ? 0.4f : 0.25f));
             g.fillRect(p.expanded(sel ? 5.0f : 4.0f));
@@ -562,9 +621,10 @@ void Plates::paint(Graphics &g)
             g.fillEllipse(p.getX() + rnd.nextFloat() * p.getWidth(), p.getY() + rnd.nextFloat() * p.getHeight(), 2.0f + rnd.nextFloat() * 4.0f,
                           2.0f + rnd.nextFloat() * 3.0f);
         }
+        }
         /* the note it plays, printed under it (a tuned plate's in amber) */
         bool tuned = std::fabs(offset(i)) > 0.004f;
-        g.setColour(sel ? AMBER_LED : tuned ? AMBER_LED.withAlpha(0.85f) : ink().withAlpha(0.75f));
+        g.setColour(sel ? AMBER_LED : tuned ? AMBER_LED.withAlpha(0.85f) : fieldInk().withAlpha(0.75f));
         g.setFont(font(Face::label, 9.5f * printScale));
         g.drawFittedText(plateName(i), Rectangle<int>((int)p.getX() - 8, getHeight() - 16, (int)p.getWidth() + 16, 16), Justification::centred, 1, 0.7f);
     }
@@ -719,13 +779,13 @@ void PlateEditor::paint(Graphics &g)
 {
     const bool on = plates.editing();
     drawButton(g, editBox(), on, false, true);
-    g.setColour(ink());
+    g.setColour(fieldInk());
     g.setFont(font(Face::label, 10.0f));
     g.drawText("EDIT", editBox().translated(0.0f, 44.0f).withHeight(12.0f), Justification::centred, false);
     auto *p = param();
     auto kb = knobBox();
     drawKnob(g, kb.withTrimmedBottom(14.0f).withSizeKeepingCentre(60.0f, 60.0f), p ? p->getValue() : 0.5f, KS::blue, true, true);
-    g.setColour(ink().withAlpha(on ? 1.0f : 0.45f));
+    g.setColour(fieldInk().withAlpha(on ? 1.0f : 0.45f));
     g.drawText("NOTE", kb.withTrimmedTop(kb.getHeight() - 13.0f), Justification::centred, false);
     drawLcd(g, lcdBox());
     g.setColour(lcdText().withAlpha(on ? 1.0f : 0.35f));

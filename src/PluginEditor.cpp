@@ -17,7 +17,7 @@ struct SolarisEditor::Header : Component {
     Rectangle<float> prev() const { return {522.0f, 18.0f, 26.0f, 26.0f}; }
     Rectangle<float> next() const { return {872.0f, 18.0f, 26.0f, 26.0f}; }
     Rectangle<float> save() const { return {912.0f, 18.0f, 26.0f, 26.0f}; }
-    Rectangle<float> read() const { return {1000.0f, 15.0f, 544.0f, 32.0f}; }
+    Rectangle<float> read() const { return {1000.0f, 15.0f, 520.0f, 32.0f}; }
     void paint(Graphics &g) override
     {
         drawLogo(g, logo());
@@ -32,13 +32,18 @@ struct SolarisEditor::Header : Component {
             auto a = d < 0 ? prev() : next();
             drawButton(g, a, false, false, false);
             Path t;
-            auto c = a.getCentre().translated(0.0f, -20.0f);
-            t.addTriangle(c.x + 5.0f * (float)d, c.y, c.x - 4.0f * (float)d, c.y - 5.0f, c.x - 4.0f * (float)d, c.y + 5.0f);
-            g.setColour(ink());
+            const bool clear = clearCase();   /* (CLEAR: the arrow printed on the key itself, clear of the rim) */
+            auto c = a.getCentre().translated(0.0f, clear ? 0.0f : -20.0f);
+            const float k = clear ? 0.8f : 1.0f;
+            t.addTriangle(c.x + 5.0f * k * (float)d, c.y, c.x - 4.0f * k * (float)d, c.y - 5.0f * k, c.x - 4.0f * k * (float)d, c.y + 5.0f * k);
+            g.setColour(clear ? Colour(0xff1a2230).withAlpha(0.85f) : ink());
             g.fillPath(t);
         }
         drawButton(g, save(), false, false, true);
-        drawLegend(g, "save", save().translated(0.0f, -20.0f), 10.0f);
+        if (clearCase())
+            drawLegend(g, "SAVE", save().withY(save().getBottom() + 1.0f).withHeight(10.0f).expanded(8.0f, 0.0f), 7.5f);
+        else
+            drawLegend(g, "save", save().translated(0.0f, -20.0f), 10.0f);
         drawLcd(g, read());
         if (auto t = ed.learnText(); t.isNotEmpty()) {   /* MIDI learn: what it waits for, or what it has learned */
             g.setFont(font(Face::mono, 14.0f));
@@ -455,7 +460,10 @@ void SolarisEditor::finishMenu()
         if (r > 0) {
             setFinish(r - 1);
             proc.uiFinish = r - 1;
-            page.repaint();
+            page.invalidate();
+            for (auto *c : page.getChildren())
+                c->repaint();
+            repaint();
         }
     });
 }
