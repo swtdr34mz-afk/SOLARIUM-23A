@@ -63,6 +63,30 @@ jobs:
 
   # the engine's tests (tests/engine_tests.cpp): every program at three rates, any buffer size, every parameter swept,
   # every effect, all at once; no JUCE needed
+  # the panel as pictures (tools/panel): the look, checked without a DAW
+  panel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_DEPS ninja-build
+      - name: render
+        run: |
+          cmake -S tools/panel -B build-panel -G Ninja
+          cmake --build build-panel
+          mkdir -p shots
+          r=build-panel/s23_panel_artefacts/Release/s23_panel
+          [ -x "$r" ] || r=$(find build-panel -type f -name s23_panel -perm -u+x | head -1)
+          $r shots/0-now.png 0.6
+          S23_PANEL=3a1416 $r shots/1-oxblood.png 0.6
+          S23_PANEL=12302f $r shots/2-petrol.png 0.6
+          S23_PANEL=2e3220 $r shots/3-olive.png 0.6
+          S23_PANEL=151c2e $r shots/4-midnight.png 0.6
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SOLARIUM-panel
+          path: shots/*.png
+
   tests:
     runs-on: ubuntu-latest
     steps:

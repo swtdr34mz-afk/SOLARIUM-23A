@@ -7,6 +7,7 @@
  * old glass light sensors; LEDs behind lenses; amber LCDs under glass. Everything but the coat's relief is vector, so
  * it stays sharp at any size; the coat is made for the pixel density it is shown at. One light, from the upper left,
  * for everything. Every wear mark comes from a fixed seed: the same panel every time. */
+#include <cstdlib>
 #include "Look.h"
 #include <algorithm>
 #include <cmath>
@@ -35,7 +36,15 @@ const float LANG = std::atan2(LY, LX);   /* its direction on the panel */
 const char *finishName(int) { return "RELIC"; }
 void setFinish(int f) { currentFinish = jlimit(0, NFINISH - 1, f); }
 int finish() { return currentFinish.load(); }
-Colour panelColour() { return Colour(0xff0f0f0f); }
+Colour panelColour()
+{
+    static const Colour c = [] {   /* (preview: S23_PANEL=rrggbb tries another coat) */
+        if (const char *e = std::getenv("S23_PANEL"))
+            return Colour((uint32)(0xff000000u | (uint32)std::strtoul(e, nullptr, 16)));
+        return Colour(0xff0f0f0f);
+    }();
+    return c;
+}
 Colour ink() { return BONE; }
 Colour lcdText() { return Colour(0xffffb23e); }
 
