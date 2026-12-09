@@ -442,7 +442,7 @@ struct Alu {
 Alu aluOf(KS s)
 {
     if (clearCase())                     /* CLEAR: bright spun silver, a dark line */
-        return {s == KS::blue ? Colour(0xffb8bcc2) : s == KS::black || s == KS::light ? Colour(0xff7c8088) : Colour(0xff9ca0a8), Colour(0xff121318), 1.0f};
+        return {s == KS::light || s == KS::red ? Colour(0xff9a6a48) : s == KS::blue ? Colour(0xffbcc0c6) : Colour(0xffa4a8b0), Colour(0xff121318), 1.0f};
     switch (s) {
     case KS::black: return {Colour(0xff1d1e20), Colour(0xfff0a640), 0.0f};    /* graphite, amber line */
     case KS::slate: return {Colour(0xff26292c), Colour(0xfff0a640), 0.0f};    /* anthracite */
@@ -800,9 +800,17 @@ void aluCap(Graphics &g, Point<float> c, float R, float ang, KS style, Random &r
         return base + 0.06f * std::sqrt(k);
     };
     const Colour fc = al.face;
+    /* CLEAR: chrome that mirrors the neon round it - a black glossy skirt, a polished chrome bezel, a spun face */
+    const bool cc = clearCase();
+    const Colour envC = cc && inkSlot >= 0 ? Colours::white.interpolatedWith(caseTint(inkSlot), 0.35f) : Colours::white;
+    const float er = envC.getFloatRed(), eg = envC.getFloatGreen(), eb = envC.getFloatBlue();
     auto material = [&](float u, float v) -> Mat {
         const float r = std::sqrt(u * u + v * v);
         const float m = 0.72f + tint;
+        if (cc && r >= rB)               /* the skirt: black, glossy */
+            return {0.10f * er + 0.04f, 0.10f * eg + 0.04f, 0.10f * eb + 0.04f, 1.0f, 0.12f, 1.0f};
+        if (cc && r >= rF)               /* the bezel: polished chrome, the room in colour */
+            return {0.95f * er, 0.95f * eg, 0.95f * eb, 1.0f, 0.04f, 1.0f};
         if (r >= rF)
             return {m, m * 0.995f, m * 0.98f, 1.0f, r < rB ? 0.06f : rough, 1.0f};
         float d = segDist(u, v, ux * rF * 0.30f, uy * rF * 0.30f, ux * rF * 0.93f, uy * rF * 0.93f);
@@ -812,7 +820,8 @@ void aluCap(Graphics &g, Point<float> c, float R, float ang, KS style, Random &r
             if (segDist(u, v, scr[i].ax, scr[i].ay, scr[i].bx, scr[i].by) < 0.004f)
                 return {0.42f, 0.42f, 0.41f, 1.0f, 0.3f, 0.6f};
         /* anodised and spun: the dye over turned metal - a coloured satin with the lathe's bow-tie of light */
-        Mat f{fc.getFloatRed() * 1.25f + 0.015f, fc.getFloatGreen() * 1.25f + 0.015f, fc.getFloatBlue() * 1.25f + 0.015f, 1.0f, 0.42f + 0.08f * wear, 0.7f};
+        Mat f{fc.getFloatRed() * 1.25f * er + 0.015f, fc.getFloatGreen() * 1.25f * eg + 0.015f, fc.getFloatBlue() * 1.25f * eb + 0.015f, 1.0f,
+              (cc ? 0.26f : 0.42f) + 0.08f * wear, 0.7f};
         f.aniso = 0.55f;
         f.phi = std::atan2(v, u);
         return f;
@@ -1037,8 +1046,7 @@ void drawKnob(Graphics &g, Rectangle<float> r, float pos, KS style, bool bipolar
         knobScale(g, c, d, a0, a1, bipolar, rnd);
     if (clearCase() && !choice) {
         /* the cheap black moulded knobs of an old bass machine: fluted cone, flat top, a white line, a satin sheen */
-        const Colour k = style == KS::light ? Colour(0xff4a4c52) : style == KS::blue ? Colour(0xff505359) : Colour(0xff3c3e44);
-        plasticCap(g, c, d * 0.5f * (ticks ? 0.72f : 0.84f) * (style == KS::light ? 0.9f : 1.0f), ang, k, rnd);
+        aluCap(g, c, d * 0.5f * (ticks ? 0.72f : 0.84f) * (style == KS::light ? 0.9f : 1.0f), ang, style, rnd);
         return;
     }
     if (false) {
@@ -2310,12 +2318,17 @@ void clearPlastic(Image &img, const AffineTransform &t)
                 const float clear = 0.16f;
                 for (int k = 0; k < 3; k++) {
                     float under = a[k] * clear + m[k] * 0.26f + dp[k] * (0.74f - clear);
-                    float c = (under * (0.18f + 0.60f * tc[k]) + tc[k] * (0.30f + 0.14f * cloud)) * (0.80f + 0.40f * cloud) * light;
+                    float c = (under * (0.08f + 0.70f * tc[k]) + tc[k] * (0.42f + 0.14f * cloud)) * (0.82f + 0.36f * cloud) * light;
                     c = c * 1.18f + tc[k] * 0.16f * (1.0f - 0.5f * jlimit(0.0f, 1.0f, gu * gu + gv * gv));   /* lit from behind */
                     c += tc[k] * 0.75f * std::exp(-inside / 4.0f) + 0.25f * std::exp(-inside / 1.6f);   /* the edges carry the light */
                     c += edge * (lit > 0.0f ? 0.50f * lit * (0.6f + 0.4f * tc[k]) : 0.20f * lit);
                     c += step * (lit > 0.0f ? 0.10f * lit : 0.05f * lit);
                     o[k] = c + grain;
+                }
+                {                                /* neon: the colour pushed past what paint could do */
+                    const float lum = 0.3f * o[0] + 0.59f * o[1] + 0.11f * o[2];
+                    for (int k = 0; k < 3; k++)
+                        o[k] = lum + (o[k] - lum) * 1.35f;
                 }
                 setPx(dd, x, y, o);
             }
