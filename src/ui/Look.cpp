@@ -963,8 +963,8 @@ void plasticCap(Graphics &g, Point<float> c, float R, float ang, Colour col, Ran
     const float sc = physicalScale(g), rpx = R * sc;
     const int ss = rpx < 40.0f ? 2 : 1;
     const int px = jmax(8, (int)std::lround(rpx * (float)ss));
-    const int ribs = jlimit(24, 72, (int)(rpx * 1.3f)) & ~1;
-    const float rT = 0.72f, rS = 0.77f;
+    const int ribs = jlimit(36, 120, (int)(rpx * 2.2f)) & ~1;   /* (the fine fluting of a cheap moulded knob) */
+    const float rT = 0.64f, rS = 0.69f;
     const float shadeK = 0.94f + 0.08f * rnd.nextFloat();
     const float cr = col.getFloatRed() * shadeK, cg = col.getFloatGreen() * shadeK, cb = col.getFloatBlue() * shadeK;
     const float tx = (rnd.nextFloat() - 0.5f) * 0.6f, ty = (rnd.nextFloat() - 0.5f) * 0.6f, grime = 0.2f + 0.6f * rnd.nextFloat();
@@ -972,7 +972,7 @@ void plasticCap(Graphics &g, Point<float> c, float R, float ang, Colour col, Ran
     auto height = [&](float u, float v, float &ao) {
         const float r = std::sqrt(u * u + v * v), th = std::atan2(v, u);
         if (r < rT)
-            return 1.0f + 0.10f * (1.0f - r * r / (rT * rT));            /* the domed top */
+            return 1.0f + 0.03f * (1.0f - r * r / (rT * rT));            /* the flat top, a whisper of a dome */
         if (r < rS) {                                                     /* the seam: a small groove */
             ao *= 0.75f;
             return 0.97f - 0.04f * std::sin((r - rT) / (rS - rT) * 3.1416f);
@@ -980,7 +980,7 @@ void plasticCap(Graphics &g, Point<float> c, float R, float ang, Colour col, Ran
         const float t = (r - rS) / (1.0f - rS);
         const float rib = 0.5f + 0.5f * std::cos((float)ribs * th);
         ao *= 0.62f + 0.38f * rib;
-        return 0.96f - 0.25f * t - 0.6f * std::pow(sstep(0.75f, 1.0f, t), 2.0f) + 0.035f * rib;
+        return 0.96f - 0.42f * t - 0.5f * std::pow(sstep(0.8f, 1.0f, t), 2.0f) + 0.03f * rib;   /* a cone */
     };
     auto material = [&](float u, float v) -> Mat {
         const float r = std::sqrt(u * u + v * v);
@@ -988,8 +988,11 @@ void plasticCap(Graphics &g, Point<float> c, float R, float ang, Colour col, Ran
             const float d = segDist(u, v, ux * rT * 0.18f, uy * rT * 0.18f, ux * rT * 0.92f, uy * rT * 0.92f);
             if (d < rT * 0.055f)         /* the printed line */
                 return {0.93f, 0.93f, 0.90f, 0.0f, 0.35f, 0.5f};
+            const float dn = std::fmod(std::fabs(std::sin(u * 127.1f + v * 311.7f) * 43758.5f), 1.0f);
+            if (dn < 0.006f + grime * 0.006f)   /* dust on the top */
+                return {0.55f, 0.55f, 0.52f, 0.0f, 0.9f, 0.05f};
             const float th = std::exp(-((u - tx) * (u - tx) + (v - ty) * (v - ty)) / 0.10f);   /* a thumb's polish */
-            return {cr, cg, cb, 0.0f, 0.24f - 0.12f * th, 0.85f + 0.3f * th};
+            return {cr, cg, cb, 0.0f, 0.42f - 0.14f * th, 0.55f + 0.25f * th};   /* satin plastic: a soft sheen */
         }
         if (r > rS) {                    /* grime settled between the ribs */
             const float th = std::atan2(v, u);
@@ -998,7 +1001,7 @@ void plasticCap(Graphics &g, Point<float> c, float R, float ang, Colour col, Ran
             if (rib < 0.25f && n < grime * 0.6f)
                 return {cr * 0.45f, cg * 0.45f, cb * 0.45f, 0.0f, 0.6f, 0.2f};
         }
-        return {cr * 0.92f, cg * 0.92f, cb * 0.92f, 0.0f, 0.34f, 0.7f};
+        return {cr * 0.92f, cg * 0.92f, cb * 0.92f, 0.0f, 0.48f, 0.45f};
     };
     auto cover = [&](float u, float v) { return jlimit(0.0f, 1.0f, (1.0f - std::sqrt(u * u + v * v)) * (float)px + 0.5f); };
     softShadow(g, c, R * 0.95f, R * 1.22f, 0.40f, {R * 0.06f, R * 0.09f});   /* (it stands on the plastic: a short shadow) */
@@ -1033,7 +1036,9 @@ void drawKnob(Graphics &g, Rectangle<float> r, float pos, KS style, bool bipolar
     if (ticks)
         knobScale(g, c, d, a0, a1, bipolar, rnd);
     if (clearCase() && !choice) {
-        aluCap(g, c, d * 0.5f * (ticks ? 0.72f : 0.84f) * (style == KS::light ? 0.9f : 1.0f), ang, style, rnd);
+        /* the cheap black moulded knobs of an old bass machine: fluted cone, flat top, a white line, a satin sheen */
+        const Colour k = style == KS::light ? Colour(0xff34363a) : style == KS::blue ? Colour(0xff2c2d31) : Colour(0xff25262a);
+        plasticCap(g, c, d * 0.5f * (ticks ? 0.72f : 0.84f) * (style == KS::light ? 0.9f : 1.0f), ang, k, rnd);
         return;
     }
     if (false) {
@@ -1744,8 +1749,10 @@ namespace
 struct CaseSec {
     Rectangle<float> r;
     int slot;
+    String title;
 };
 std::vector<CaseSec> caseSecs;
+std::vector<InnerLed> leds;
 int slotOf(const String &t)
 {
     static const std::pair<const char *, int> map[] = {
@@ -1813,7 +1820,7 @@ void setCaseSections(const std::vector<std::pair<Rectangle<float>, String>> &s)
 {
     caseSecs.clear();
     for (auto &p : s)
-        caseSecs.push_back({p.first, slotOf(p.second)});
+        caseSecs.push_back({p.first, slotOf(p.second), p.second});
 }
 int caseGroup(Point<float> p)
 {
@@ -2018,9 +2025,49 @@ void wire(Graphics &g, Point<float> a, Point<float> b, Colour c, float w, Random
 }
 } // namespace
 
+const std::vector<InnerLed> &innerLeds() { return leds; }
+
+float innerLedLevel(int pattern, double t)
+{
+    auto bump = [](double x, double w) { return (float)std::exp(-(x * x) / (w * w)); };
+    switch (pattern) {
+    case 0: {                            /* red: a heartbeat */
+        const double ph = std::fmod(t, 1.25);
+        return 0.06f + bump(ph - 0.06, 0.035) + 0.7f * bump(ph - 0.24, 0.035);
+    }
+    case 1: {                            /* yellow: a clock's tick */
+        const double ph = std::fmod(t, 0.5);
+        return ph < 0.09 ? 1.0f : 0.05f + 0.6f * (float)std::exp(-(ph - 0.09) * 30.0);
+    }
+    case 2: {                            /* cyan: breathing */
+        const float b = 0.5f + 0.5f * (float)std::sin(t * 6.2832 / 3.4);
+        return 0.08f + 0.92f * b * b;
+    }
+    default: {                           /* green: data, flickering */
+        const int k = (int)(t * 14.0);
+        return hash2(k, 7) > 0.55f ? 0.9f + 0.1f * hash2(k, 3) : 0.08f;
+    }
+    }
+}
+
+void drawInnerGlow(Graphics &g, const InnerLed &l, float lv)
+{
+    if (lv <= 0.01f)
+        return;
+    const auto c = l.c;
+    auto blob = [&](float R, Colour a, float alpha) {
+        ColourGradient cg(a.withAlpha(alpha), c.x, c.y, a.withAlpha(0.0f), c.x + R, c.y, true);
+        cg.addColour(0.35, a.withAlpha(alpha * 0.45f));
+        g.setGradientFill(cg);
+        g.fillEllipse(Rectangle<float>(R * 2.0f, R * 2.0f).withCentre(c));
+    };
+    blob(78.0f, l.col, 0.26f * lv);                        /* the plastic lit round it */
+    blob(26.0f, l.col.brighter(0.3f), 0.55f * lv);         /* the haze round the LED */
+    blob(8.0f, l.col.interpolatedWith(Colours::white, 0.6f), 0.95f * lv);   /* the LED itself, through the cloud */
+}
+
 void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std::vector<Rectangle<float>> &print)
 {
-    (void)print;
     Random rnd(1999);
     const Colour neon[] = {Colour(0xffffd31f), Colour(0xffff4f9a), Colour(0xff1cc8d4), Colour(0xff9a5cff), Colour(0xff7dff5a), Colour(0xfff4f4ee)};
     /* in each section: a board or two, a bracket, a few wires - placed anywhere: the cloudy plastic keeps them a guess */
@@ -2107,6 +2154,48 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
             coilCord(g, pts, cords[k], 5.0f, 5.5f);
         }
     }
+    /* the LEDs: each on a little board of its own, in the free place nearest the middle of its section */
+    leds.clear();
+    const std::pair<const char *, std::pair<uint32, int>> want[] = {
+        {"DRONE 4", {0xffff2a20u, 0}}, {"5 STEP", {0xffffd21au, 1}}, {"TOUCH", {0xff30f0ffu, 2}}, {"ORBIT", {0xff40ff5au, 3}}};
+    for (auto &w : want)
+        for (auto &cs : caseSecs) {
+            if (!cs.title.startsWith(w.first))
+                continue;
+            const auto area = cs.r.reduced(14.0f);
+            Point<float> best = area.getCentre();
+            float bestD = 1e9f;
+            for (float y = area.getY() + 12.0f; y < area.getBottom() - 12.0f; y += 6.0f)
+                for (float x = area.getX() + 18.0f; x < area.getRight() - 18.0f; x += 6.0f) {
+                    auto b = Rectangle<float>(40.0f, 30.0f).withCentre({x, y});
+                    bool free = true;
+                    for (auto &p : parts)
+                        free &= !p.all.expanded(4.0f).intersects(b);
+                    for (auto &t : print)
+                        free &= !t.expanded(2.0f).intersects(b);
+                    const float d = Point<float>(x, y).getDistanceFrom(area.getCentre());
+                    if (free && d < bestD)
+                        bestD = d, best = {x, y};
+                }
+            const Colour lc((uint32)w.second.first);
+            auto bd = Rectangle<float>(34.0f, 22.0f).withCentre(best.translated(4.0f, 0.0f));
+            Path pb;
+            pb.addRoundedRectangle(bd, 2.0f);
+            DropShadow(Colours::black.withAlpha(0.45f), 4, {1, 2}).drawForPath(g, pb);
+            g.setColour(Colour(0xff1f5a3a));
+            g.fillPath(pb);
+            g.setColour(Colour(0xffd9c49a));   /* its resistor */
+            g.fillRoundedRectangle(Rectangle<float>(9.0f, 3.2f).withCentre(best.translated(13.0f, 4.0f)), 1.4f);
+            g.setColour(Colour(0xffc9ced8));   /* the legs */
+            g.fillRect(best.x - 2.0f, best.y + 3.0f, 0.9f, 6.0f);
+            g.fillRect(best.x + 1.2f, best.y + 3.0f, 0.9f, 6.0f);
+            g.setGradientFill(ColourGradient(lc.brighter(0.3f), best.x - 3.0f, best.y - 3.0f, lc.darker(0.8f), best.x + 4.0f, best.y + 4.0f, true));
+            g.fillEllipse(Rectangle<float>(8.0f, 8.0f).withCentre(best));   /* the 5 mm dome */
+            g.setColour(Colours::white.withAlpha(0.6f));
+            g.fillEllipse(Rectangle<float>(2.4f, 1.8f).withCentre(best.translated(-1.6f, -1.8f)));
+            leds.push_back({best, lc, w.second.second});
+            break;
+        }
     /* the controls on top throw their shadows through the plastic, down onto all this */
     for (auto &p : parts) {
         if (p.knob) {
@@ -2188,7 +2277,7 @@ void clearPlastic(Image &img, const AffineTransform &t)
                 const float grain = (hash2(x, y) - 0.5f) * 0.035f;
                 const float gu = (u - cs->r.getCentreX()) / (cs->r.getWidth() * 0.5f), gv = (v - cs->r.getCentreY()) / (cs->r.getHeight() * 0.5f);
                 const float light = (1.10f - 0.14f * (gu + gv)) * (1.0f - 0.22f * jlimit(0.0f, 1.0f, (gu * gu + gv * gv) * 0.5f));
-                const float clear = 0.10f;
+                const float clear = 0.16f;
                 for (int k = 0; k < 3; k++) {
                     float under = a[k] * clear + m[k] * 0.26f + dp[k] * (0.74f - clear);
                     float c = (under * (0.16f + 0.55f * tc[k]) + tc[k] * (0.20f + 0.10f * cloud)) * (0.74f + 0.52f * cloud) * light;

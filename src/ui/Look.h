@@ -36,6 +36,15 @@ juce::Colour caseTint(int slot);
 juce::Colour caseInk(int slot);
 inline int inkSlot = -1;                 /* the section the next print belongs to (its neon ink); -1: neon yellow */
 void drawClearFloor(juce::Graphics &, juce::Rectangle<float> r);
+/* the LEDs inside (red, yellow, cyan, green), each blinking its own way; their glow is drawn live over the case */
+struct InnerLed {
+    juce::Point<float> c;
+    juce::Colour col;
+    int pattern;
+};
+const std::vector<InnerLed> &innerLeds();
+float innerLedLevel(int pattern, double seconds);
+void drawInnerGlow(juce::Graphics &, const InnerLed &, float level);
 struct CasePart {
     juce::Rectangle<float> r;            /* where it sits (page units) */
     bool knob;                           /* a knob: a neon block under it, a round shadow */

@@ -16,7 +16,38 @@ struct Meters {
     std::function<int()> step = [] { return -1; };
 };
 
+/* the LEDs inside: their glow drawn live over the case (under every control), each blinking its own way */
+struct InnerGlow : juce::Component, private juce::Timer {
+    InnerGlow()
+    {
+        setInterceptsMouseClicks(false, false);
+        startTimerHz(30);
+    }
+    void paint(juce::Graphics &g) override
+    {
+        if (!clearCase())
+            return;
+        const double t = juce::Time::getMillisecondCounterHiRes() * 0.001;
+        for (auto &l : innerLeds())
+            drawInnerGlow(g, l, innerLedLevel(l.pattern, t));
+    }
+    void timerCallback() override
+    {
+        if (!clearCase() || !isShowing())
+            return;
+        for (auto &l : innerLeds())
+            repaint(juce::Rectangle<float>(170.0f, 170.0f).withCentre(l.c).getSmallestIntegerContainer());
+    }
+};
+
 struct Page : juce::Component {
+    Page()
+    {
+        glow = new InnerGlow();
+        addAndMakeVisible(glow);
+    }
+    void resized() override { glow->setBounds(getLocalBounds()); }
+    InnerGlow *glow = nullptr;          /* (a child: deleted with the others) */
     ~Page() override { deleteAllChildren(); }   /* (the page owns its controls: none outlives the editor) */
     struct SecRect {
         juce::Rectangle<float> r;

@@ -53,7 +53,7 @@ std::vector<CasePart> Page::parts() const
 {
     std::vector<CasePart> v;
     for (auto *c : getChildren()) {
-        if (!c->isVisible())
+        if (!c->isVisible() || c == glow)
             continue;
         auto b = c->getBounds().toFloat();
         if (auto *k = dynamic_cast<Knob *>(c); k != nullptr && !k->fader) {
