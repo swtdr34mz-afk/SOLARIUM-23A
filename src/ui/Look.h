@@ -47,6 +47,9 @@ void drawClearInside(juce::Graphics &, const std::vector<CasePart> &parts, const
 void clearPlastic(juce::Image &img, const juce::AffineTransform &pageToImage);
 void drawClearWear(juce::Graphics &, juce::Rectangle<float> r, float px);
 void drawClearEdge(juce::Graphics &, juce::Rectangle<float> r);
+void drawClearFrame(juce::Graphics &, juce::Rectangle<float> r);
+void drawClearVignette(juce::Graphics &, juce::Rectangle<float> r);
+juce::Colour titleInk();
 void drawClearKey(juce::Graphics &, juce::Rectangle<float> r, float corner, bool lit, bool down, juce::uint32 seed,
                   juce::Colour glow = juce::Colour(0xff7dffb0));
 

@@ -40,6 +40,7 @@ Colour panelColour() { return clearCase() ? Colour(0xff3c3a52) : Colour(0xff0f0f
 Colour ink() { return clearCase() ? caseInk(inkSlot) : BONE; }
 Colour fieldInk() { return clearCase() ? caseInk(1) : BONE; }
 Colour inkOn() { return clearCase() ? Colour(0xff17122a) : Colour(0xff151515); }
+Colour titleInk() { return Colour(0xffeee24a); }
 Colour lcdText() { return Colour(0xffffb23e); }
 
 /* The fonts and the pictures made once (the coat's relief, the maker's tag): held while an editor is open and let
@@ -364,8 +365,7 @@ void drawSection(Graphics &g, Rectangle<float> r, const String &title, Sec s)
     p.addRoundedRectangle(tab.getX(), tab.getY(), tab.getWidth(), tab.getHeight(), 4.0f, 4.0f, true, false, false, true);
     if (clearCase()) {                   /* CLEAR: a printed sticker in the group's colour, a hair of shadow under it */
         DropShadow(Colours::black.withAlpha(0.28f), 3, {1, 1}).drawForPath(g, p);
-        inkSlot = caseGroup(r.getCentre());
-        const Colour sc = ink();
+        const Colour sc = Colour(0xff17181c).withAlpha(0.88f);   /* a dark tab, its name in yellow */
         g.setGradientFill(ColourGradient(sc.brighter(0.12f), tab.getX(), tab.getY(), sc.darker(0.08f), tab.getX(), tab.getBottom(), false));
         g.fillPath(p);
         g.setColour(Colours::white.withAlpha(0.35f));
@@ -374,7 +374,7 @@ void drawSection(Graphics &g, Rectangle<float> r, const String &title, Sec s)
         g.setColour(ink());
         g.fillPath(p);
     }
-    g.setColour(inkOn());
+    g.setColour(clearCase() ? titleInk() : inkOn());
     g.setFont(f);
     g.drawText(title, tab.withTrimmedLeft(10.0f).withTrimmedRight(16.0f), Justification::centredLeft, false);
     /* a small magnifier printed at the tab's end: a click on the tab shows the section large */
@@ -1745,17 +1745,18 @@ int slotOf(const String &t)
     static const std::pair<const char *, int> map[] = {
         {"DRONE 1", 0}, {"DRONE 2", 1}, {"DUAL", 2}, {"VCO A", 3}, {"VCO B", 4}, {"DRONE 4", 2}, {"DRONE 5", 0},
         {"FILTER", 3}, {"VOICE MIXER", 7}, {"DRONE 3", 1}, {"DRONE 6", 6}, {"LFO A", 3}, {"JOYSTICK", 6},
-        {"5 STEP", 5}, {"ORBIT", 0}, {"LFO B", 2}, {"TOUCH", 1}, {"DRONE VOICES", 7}, {"KEYS", 4}};
+        {"5 STEP", 5}, {"ORBIT", 0}, {"LFO B", 2}, {"TOUCH", 1}, {"DRONE VOICES", 7}, {"KEYS", 6}};
     for (auto &m : map)
         if (t.startsWith(m.first))
             return m.second;
     return 7;
 }
 /* grape, ice blue, jungle green, watermelon, cobalt, aqua, tangerine, smoke */
-const Colour TINT[8] = {Colour(0xff7434d0), Colour(0xff2c86e0), Colour(0xff219a48), Colour(0xffd8336f),
-                        Colour(0xff2c46c4), Colour(0xff10a6a2), Colour(0xffe0661c), Colour(0xff58606e)};
-const Colour INK[8] = {Colour(0xffeaff3c), Colour(0xffa8ff4a), Colour(0xffffb02e), Colour(0xffeaff3c),
-                       Colour(0xffffb02e), Colour(0xffeaff3c), Colour(0xff6af6ff), Colour(0xffa8ff4a)};
+/* deep jewel tones: grape, sapphire, bottle green, ruby, cobalt, petrol, amber, smoke */
+const Colour TINT[8] = {Colour(0xff6a30b8), Colour(0xff2466b8), Colour(0xff2e8a2e), Colour(0xffc02434),
+                        Colour(0xff2a4cc0), Colour(0xff168a92), Colour(0xffd8761a), Colour(0xff5a5e6a)};
+const Colour INK[8] = {Colour(0xfff0ecdc), Colour(0xfff0ecdc), Colour(0xfff0ecdc), Colour(0xfff0ecdc),
+                       Colour(0xfff0ecdc), Colour(0xfff0ecdc), Colour(0xfff0ecdc), Colour(0xfff0ecdc)};
 inline void getPx(const Image::BitmapData &bd, int x, int y, float *o)
 {
     const uint8 *p = bd.getPixelPointer(x, y);
@@ -2127,6 +2128,8 @@ void clearPlastic(Image &img, const AffineTransform &t)
                         cs = &s;
                         break;
                     }
+                if (cs == nullptr)
+                    continue;
                 float tc[3], inside = 1e9f, rim = 0.0f, lit = 0.0f, edge = 0.0f, step = 0.0f;
                 const Colour col = cs ? TINT[cs->slot] : Colour(0xff9aa3b4);
                 tc[0] = col.getFloatRed(), tc[1] = col.getFloatGreen(), tc[2] = col.getFloatBlue();
@@ -2135,10 +2138,9 @@ void clearPlastic(Image &img, const AffineTransform &t)
                     const float dl = u - r.getX(), dr = r.getRight() - u, dt = v - r.getY(), db = r.getBottom() - v;
                     const float qx = jmax(0.0f, rad - jmin(dl, dr)), qy = jmax(0.0f, rad - jmin(dt, db));
                     inside = (qx > 0.0f && qy > 0.0f) ? rad - std::sqrt(qx * qx + qy * qy) : jmin(jmin(dl, dr), jmin(dt, db));
-                    if (inside <= 0.0f) {
-                        cs = nullptr;
-                        tc[0] = 0.604f, tc[1] = 0.639f, tc[2] = 0.706f;
-                    } else {
+                    if (inside <= 0.0f)
+                        continue;
+                    {
                         rim = jlimit(0.0f, 1.0f, 1.0f - inside / rimW);
                         float nx = 0.0f, ny = 0.0f;
                         if (qx > 0.0f && qy > 0.0f) {
@@ -2160,12 +2162,16 @@ void clearPlastic(Image &img, const AffineTransform &t)
                 bilin(md, (float)x * kx1, (float)y * ky1, m);
                 bilin(dpd, (float)x * kx2, (float)y * ky2, dp);
                 /* the plastic's own unevenness: thicker and thinner in soft clouds, a fine frosted grain */
-                const float cloud = vnoise(u / 70.0f + (float)(cs ? cs->slot * 7 : 0), v / 70.0f);
+                const float off = (float)(cs->slot * 7 + (int)(cs->r.getX() * 0.1f));
+                const float cloud = 0.5f * vnoise(u / 90.0f + off, v / 90.0f) + 0.3f * vnoise(u / 34.0f + off, v / 34.0f)
+                                    + 0.2f * vnoise(u / 9.0f + off, v / 45.0f);   /* (the last one streaky, as the melt flowed) */
                 const float grain = (hash2(x, y) - 0.5f) * 0.035f;
-                const float clear = cs ? 0.10f : 0.22f;
+                const float gu = (u - cs->r.getCentreX()) / (cs->r.getWidth() * 0.5f), gv = (v - cs->r.getCentreY()) / (cs->r.getHeight() * 0.5f);
+                const float light = (1.10f - 0.14f * (gu + gv)) * (1.0f - 0.22f * jlimit(0.0f, 1.0f, (gu * gu + gv * gv) * 0.5f));
+                const float clear = 0.10f;
                 for (int k = 0; k < 3; k++) {
                     float under = a[k] * clear + m[k] * 0.26f + dp[k] * (0.74f - clear);
-                    float c = under * (0.22f + 0.62f * tc[k]) + tc[k] * (0.22f + 0.08f * cloud) + 0.02f;
+                    float c = (under * (0.16f + 0.55f * tc[k]) + tc[k] * (0.20f + 0.10f * cloud)) * (0.74f + 0.52f * cloud) * light;
                     c = c * (1.0f - 0.30f * rim * (1.0f - tc[k])) + tc[k] * 0.28f * rim * rim;
                     c += edge * (lit > 0.0f ? 0.50f * lit * (0.6f + 0.4f * tc[k]) : 0.20f * lit);
                     c += step * (lit > 0.0f ? 0.10f * lit : 0.05f * lit);
@@ -2320,6 +2326,81 @@ void drawClearEdge(Graphics &g, Rectangle<float> r)
     g.setColour(Colours::white.withAlpha(0.9f));
     g.drawLine(r.getX() + 0.5f, r.getY() + 0.5f, r.getRight(), r.getY() + 0.5f, 1.0f);
     g.drawLine(r.getX() + 0.5f, r.getY() + 0.5f, r.getX() + 0.5f, r.getBottom(), 1.0f);
+}
+
+
+/* the case's frame: dark brushed steel round every tile, the openings chamfered, a screw at the corners */
+void drawClearFrame(Graphics &g, Rectangle<float> r)
+{
+    Path frame;
+    frame.setUsingNonZeroWinding(false);
+    frame.addRectangle(r);
+    for (auto &s : caseSecs)
+        frame.addRoundedRectangle(s.r, 6.0f);
+    {
+        Graphics::ScopedSaveState st(g);
+        g.reduceClipRegion(frame);
+        g.setGradientFill(ColourGradient(Colour(0xff4a4c52), r.getX(), r.getY(), Colour(0xff1b1c20), r.getRight(), r.getBottom(), false));
+        g.fillRect(r);
+        Random rnd(77);
+        for (int i = 0; i < (int)(r.getHeight() * 2.5f); i++) {   /* brushed */
+            float y = r.getY() + rnd.nextFloat() * r.getHeight(), x = r.getX() + rnd.nextFloat() * r.getWidth();
+            g.setColour((rnd.nextBool() ? Colours::white : Colours::black).withAlpha(0.03f + 0.04f * rnd.nextFloat()));
+            g.fillRect(x - 200.0f, y, 200.0f + rnd.nextFloat() * 500.0f, 0.6f);
+        }
+        ColourGradient lamp(Colours::white.withAlpha(0.10f), r.getX() + r.getWidth() * 0.2f, r.getY(), Colours::white.withAlpha(0.0f), r.getX() + r.getWidth() * 0.7f, r.getY() + r.getHeight() * 0.6f, true);
+        g.setGradientFill(lamp);
+        g.fillRect(r);
+    }
+    for (auto &s : caseSecs) {
+        auto o = s.r;
+        /* the frame's lip throws a shadow onto the tile along the top and left */
+        {
+            Graphics::ScopedSaveState st(g);
+            Path in;
+            in.addRoundedRectangle(o, 6.0f);
+            g.reduceClipRegion(in);
+            g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.45f), o.getX(), o.getY(), Colours::transparentBlack, o.getX() + 7.0f, o.getY() + 7.0f, false));
+            g.fillRect(o.withHeight(8.0f));
+            g.fillRect(o.withWidth(8.0f));
+        }
+        /* the chamfer: lit along the bottom and right (it faces the lamp there), dark along the top and left */
+        g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.7f), o.getX(), o.getY(), Colours::white.withAlpha(0.45f), o.getRight(), o.getBottom(), false));
+        g.drawRoundedRectangle(o.expanded(1.2f), 7.0f, 2.2f);
+    }
+    /* screws where the frame's bars meet */
+    std::vector<Point<float>> sc;
+    for (auto &s : caseSecs)
+        for (auto q : {s.r.getTopLeft().translated(-5.0f, -5.0f), s.r.getTopRight().translated(5.0f, -5.0f), s.r.getBottomLeft().translated(-5.0f, 5.0f),
+                       s.r.getBottomRight().translated(5.0f, 5.0f)}) {
+            if (!r.reduced(3.0f).contains(q))
+                continue;
+            bool near = false;
+            for (auto &p : sc)
+                near |= p.getDistanceFrom(q) < 12.0f;
+            if (!near)
+                sc.push_back(q);
+        }
+    for (auto &p : sc) {
+        const float rr = 3.6f;
+        g.setColour(Colours::black.withAlpha(0.5f));
+        g.fillEllipse(Rectangle<float>(rr * 2.4f, rr * 2.4f).withCentre(p.translated(0.6f, 0.9f)));
+        g.setGradientFill(ColourGradient(Colour(0xffd8d8dc), p.x - rr, p.y - rr, Colour(0xff4a4a50), p.x + rr, p.y + rr, false));
+        g.fillEllipse(Rectangle<float>(rr * 2.0f, rr * 2.0f).withCentre(p));
+        g.setColour(Colours::black.withAlpha(0.6f));
+        const float a = (p.x * 0.37f + p.y * 0.11f);
+        g.drawLine(p.x - std::cos(a) * rr * 0.65f, p.y - std::sin(a) * rr * 0.65f, p.x + std::cos(a) * rr * 0.65f, p.y + std::sin(a) * rr * 0.65f, 0.9f);
+    }
+}
+
+void drawClearVignette(Graphics &g, Rectangle<float> r)
+{
+    /* the photo's falloff: the lamp up left, the corners and the lower right in shade */
+    ColourGradient v(Colours::transparentBlack, r.getX() + r.getWidth() * 0.32f, r.getY() + r.getHeight() * 0.25f, Colours::black.withAlpha(0.42f),
+                     r.getRight() + r.getWidth() * 0.05f, r.getBottom() + r.getHeight() * 0.1f, true);
+    v.addColour(0.55, Colours::black.withAlpha(0.06f));
+    g.setGradientFill(v);
+    g.fillRect(r);
 }
 
 } // namespace s23

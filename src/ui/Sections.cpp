@@ -135,6 +135,8 @@ void Page::mouseMove(const MouseEvent &e)
 
 void Page::paintBackground(Graphics &g, float px)
 {
+    if (clearCase())
+        drawClearFrame(g, getLocalBounds().toFloat());
     for (auto &s : sections)
         drawSection(g, s.r, s.title, s.sec);
     for (auto &l : dotted) {
@@ -150,7 +152,7 @@ void Page::paintBackground(Graphics &g, float px)
             Graphics::ScopedSaveState s(g);
             g.addTransform(AffineTransform::rotation(-MathConstants<float>::halfPi, t.r.getCentreX(), t.r.getCentreY()));
             auto rr = Rectangle<float>(t.r.getHeight(), t.r.getWidth()).withCentre(t.r.getCentre());
-            g.setColour(ink());
+            g.setColour(clearCase() ? titleInk() : ink());
             g.fillRect(rr);
             g.setColour(inkOn());
             g.setFont(font(Face::title, t.size * printScale));
@@ -163,7 +165,8 @@ void Page::paintBackground(Graphics &g, float px)
         extra(g);
     if (clearCase()) {
         drawClearWear(g, getLocalBounds().toFloat(), px);
-        drawClearEdge(g, getLocalBounds().toFloat());
+        drawClearVignette(g, getLocalBounds().toFloat());
+        drawPanelEdge(g, getLocalBounds().toFloat());
     } else {
         drawWear(g, getLocalBounds().toFloat(), px);
         drawPanelEdge(g, getLocalBounds().toFloat());

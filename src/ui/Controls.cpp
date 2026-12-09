@@ -263,7 +263,7 @@ void XYPad::paint(Graphics &g)
         tri(0, -1), tri(0, 1), tri(-1, 0), tri(1, 0);
         auto area = f.reduced(20.0f);
         Point<float> p(area.getX() + px.getValue() * area.getWidth(), area.getBottom() - py.getValue() * area.getHeight());
-        const Colour boot(0xffff4f9a);
+        const Colour boot(0xff3a3c46);
         const float B = jmin(f.getWidth(), f.getHeight()) * 0.30f;
         {
             auto sc = c.translated(B * 0.1f, B * 0.15f);
@@ -284,7 +284,7 @@ void XYPad::paint(Graphics &g)
         const float kr = 15.0f;
         g.setColour(Colours::black.withAlpha(0.45f));
         g.fillEllipse(Rectangle<float>(kr * 2.1f, kr * 2.1f).withCentre(p.translated(2.5f, 4.0f)));
-        const Colour ball(0xffeaff3c);   /* the ball: neon, half see-through, glowing at its rim */
+        const Colour ball(0xffe0222a);   /* the ball: neon, half see-through, glowing at its rim */
         ColourGradient bg(ball.brighter(0.6f), p.x + LXf() * kr * 0.5f, p.y + LYf() * kr * 0.5f, ball.darker(0.45f), p.x + kr, p.y + kr, true);
         g.setGradientFill(bg);
         g.fillEllipse(Rectangle<float>(kr * 2.0f, kr * 2.0f).withCentre(p));
