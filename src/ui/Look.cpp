@@ -2033,19 +2033,19 @@ float innerLedLevel(int pattern, double t)
     switch (pattern) {
     case 0: {                            /* red: a heartbeat */
         const double ph = std::fmod(t, 1.25);
-        return 0.06f + bump(ph - 0.06, 0.035) + 0.7f * bump(ph - 0.24, 0.035);
+        return 0.2f + 0.8f * (bump(ph - 0.06, 0.04) + 0.7f * bump(ph - 0.26, 0.04));
     }
     case 1: {                            /* yellow: a clock's tick */
         const double ph = std::fmod(t, 0.5);
-        return ph < 0.09 ? 1.0f : 0.05f + 0.6f * (float)std::exp(-(ph - 0.09) * 30.0);
+        return ph < 0.09 ? 1.0f : 0.18f + 0.6f * (float)std::exp(-(ph - 0.09) * 30.0);
     }
     case 2: {                            /* cyan: breathing */
         const float b = 0.5f + 0.5f * (float)std::sin(t * 6.2832 / 3.4);
-        return 0.08f + 0.92f * b * b;
+        return 0.22f + 0.78f * b * b;
     }
     default: {                           /* green: data, flickering */
         const int k = (int)(t * 14.0);
-        return hash2(k, 7) > 0.55f ? 0.9f + 0.1f * hash2(k, 3) : 0.08f;
+        return hash2(k, 7) > 0.55f ? 0.9f + 0.1f * hash2(k, 3) : 0.2f;
     }
     }
 }
@@ -2061,7 +2061,7 @@ void drawInnerGlow(Graphics &g, const InnerLed &l, float lv)
         g.setGradientFill(cg);
         g.fillEllipse(Rectangle<float>(R * 2.0f, R * 2.0f).withCentre(c));
     };
-    blob(78.0f, l.col, 0.26f * lv);                        /* the plastic lit round it */
+    blob(95.0f, l.col, 0.34f * lv);                        /* the plastic lit round it */
     blob(26.0f, l.col.brighter(0.3f), 0.55f * lv);         /* the haze round the LED */
     blob(8.0f, l.col.interpolatedWith(Colours::white, 0.6f), 0.95f * lv);   /* the LED itself, through the cloud */
 }
@@ -2167,10 +2167,10 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
             float bestD = 1e9f;
             for (float y = area.getY() + 12.0f; y < area.getBottom() - 12.0f; y += 6.0f)
                 for (float x = area.getX() + 18.0f; x < area.getRight() - 18.0f; x += 6.0f) {
-                    auto b = Rectangle<float>(40.0f, 30.0f).withCentre({x, y});
+                    auto b = Rectangle<float>(28.0f, 22.0f).withCentre({x, y});
                     bool free = true;
                     for (auto &p : parts)
-                        free &= !p.all.expanded(4.0f).intersects(b);
+                        free &= !p.all.expanded(2.0f).intersects(b);
                     for (auto &t : print)
                         free &= !t.expanded(2.0f).intersects(b);
                     const float d = Point<float>(x, y).getDistanceFrom(area.getCentre());
