@@ -1766,8 +1766,8 @@ int slotOf(const String &t)
 }
 /* grape, ice blue, jungle green, watermelon, cobalt, aqua, tangerine, smoke */
 /* deep jewel tones: grape, sapphire, bottle green, ruby, cobalt, petrol, amber, smoke */
-const Colour TINT[8] = {Colour(0xff6a30b8), Colour(0xff2466b8), Colour(0xff2e8a2e), Colour(0xffc02434),
-                        Colour(0xff2a4cc0), Colour(0xff168a92), Colour(0xffd8761a), Colour(0xff5a5e6a)};
+const Colour TINT[8] = {Colour(0xffa23cff), Colour(0xff1f9bff), Colour(0xff2fe048), Colour(0xffff2a6a),
+                        Colour(0xff3a5cff), Colour(0xff10e0d0), Colour(0xffff8a10), Colour(0xff8890a0)};
 const Colour INK[8] = {Colour(0xfff0ecdc), Colour(0xfff0ecdc), Colour(0xfff0ecdc), Colour(0xfff0ecdc),
                        Colour(0xfff0ecdc), Colour(0xfff0ecdc), Colour(0xfff0ecdc), Colour(0xfff0ecdc)};
 inline void getPx(const Image::BitmapData &bd, int x, int y, float *o)
@@ -2280,7 +2280,7 @@ void clearPlastic(Image &img, const AffineTransform &t)
                 const float clear = 0.16f;
                 for (int k = 0; k < 3; k++) {
                     float under = a[k] * clear + m[k] * 0.26f + dp[k] * (0.74f - clear);
-                    float c = (under * (0.16f + 0.55f * tc[k]) + tc[k] * (0.20f + 0.10f * cloud)) * (0.74f + 0.52f * cloud) * light;
+                    float c = (under * (0.18f + 0.60f * tc[k]) + tc[k] * (0.30f + 0.14f * cloud)) * (0.80f + 0.40f * cloud) * light;
                     c = c * (1.0f - 0.30f * rim * (1.0f - tc[k])) + tc[k] * 0.28f * rim * rim;
                     c += edge * (lit > 0.0f ? 0.50f * lit * (0.6f + 0.4f * tc[k]) : 0.20f * lit);
                     c += step * (lit > 0.0f ? 0.10f * lit : 0.05f * lit);

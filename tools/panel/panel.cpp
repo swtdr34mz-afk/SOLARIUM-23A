@@ -231,6 +231,11 @@ int main(int argc, char **argv)
     ed->setSize(SolarisEditor::W, SolarisEditor::H);
     static_cast<SolarisEditor *>(ed.get())->settle();   /* (the panel itself, not the picture shown while resizing) */
     Image img = ed->createComponentSnapshot(ed->getLocalBounds(), true, scale);
+    for (auto &l : s23::innerLeds())   /* (where the LEDs inside sit) */
+        std::printf("inner LED %.0f,%.0f pattern %d\n", l.c.x, l.c.y, l.pattern);
+    for (auto *c : ed->getChildren())
+        if (auto *pg = dynamic_cast<s23::Page *>(c))
+            std::printf("glow %d,%d %dx%d visible %d\n", pg->glow->getX(), pg->glow->getY(), pg->glow->getWidth(), pg->glow->getHeight(), (int)pg->glow->isVisible());
     File f = File::getCurrentWorkingDirectory().getChildFile(argv[1]);
     f.deleteFile();
     FileOutputStream out(f);
