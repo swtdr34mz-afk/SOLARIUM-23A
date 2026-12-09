@@ -972,7 +972,7 @@ void plasticCap(Graphics &g, Point<float> c, float R, float ang, Colour col, Ran
     auto height = [&](float u, float v, float &ao) {
         const float r = std::sqrt(u * u + v * v), th = std::atan2(v, u);
         if (r < rT)
-            return 1.0f + 0.03f * (1.0f - r * r / (rT * rT));            /* the flat top, a whisper of a dome */
+            return 1.0f + 0.13f * (1.0f - r * r / (rT * rT));            /* a low dome: the lamp sits in it */
         if (r < rS) {                                                     /* the seam: a small groove */
             ao *= 0.75f;
             return 0.97f - 0.04f * std::sin((r - rT) / (rS - rT) * 3.1416f);
@@ -992,7 +992,7 @@ void plasticCap(Graphics &g, Point<float> c, float R, float ang, Colour col, Ran
             if (dn < 0.006f + grime * 0.006f)   /* dust on the top */
                 return {0.55f, 0.55f, 0.52f, 0.0f, 0.9f, 0.05f};
             const float th = std::exp(-((u - tx) * (u - tx) + (v - ty) * (v - ty)) / 0.10f);   /* a thumb's polish */
-            return {0.30f + cr * 0.5f, 0.31f + cg * 0.5f, 0.33f + cb * 0.5f, 1.0f, 0.24f - 0.08f * th, 1.0f};   /* glossy, nearly gunmetal: the room in it */
+            return {0.44f + cr * 0.5f, 0.45f + cg * 0.5f, 0.47f + cb * 0.5f, 1.0f, 0.18f - 0.06f * th, 1.0f};   /* glossy, nearly gunmetal: the room in it */
         }
         if (r > rS) {                    /* grime settled between the ribs */
             const float th = std::atan2(v, u);
@@ -1001,7 +1001,7 @@ void plasticCap(Graphics &g, Point<float> c, float R, float ang, Colour col, Ran
             if (rib < 0.25f && n < grime * 0.6f)
                 return {cr * 0.45f, cg * 0.45f, cb * 0.45f, 0.0f, 0.6f, 0.2f};
         }
-        return {0.55f + cr * 0.5f, 0.56f + cg * 0.5f, 0.58f + cb * 0.5f, 1.0f, 0.26f, 1.0f};   /* the fluting: a silvery shimmer */
+        return {0.66f + cr * 0.4f, 0.67f + cg * 0.4f, 0.69f + cb * 0.4f, 1.0f, 0.22f, 1.0f};   /* the fluting: a silvery shimmer */
     };
     auto cover = [&](float u, float v) { return jlimit(0.0f, 1.0f, (1.0f - std::sqrt(u * u + v * v)) * (float)px + 0.5f); };
     softShadow(g, c, R * 0.95f, R * 1.22f, 0.40f, {R * 0.06f, R * 0.09f});   /* (it stands on the plastic: a short shadow) */
