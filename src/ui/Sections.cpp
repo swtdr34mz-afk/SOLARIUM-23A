@@ -171,8 +171,9 @@ void Page::paintBackground(Graphics &g, float px)
         drawWear(g, getLocalBounds().toFloat(), px);
         drawPanelEdge(g, getLocalBounds().toFloat());
     }
-    for (auto &p : screws)
-        drawScrew(g, p, 5.5f);
+    if (!clearCase())                    /* (CLEAR: the rim has its own screws) */
+        for (auto &p : screws)
+            drawScrew(g, p, 5.5f);
 }
 
 void Builder::section(R r, const String &title, Sec s) { page.sections.push_back({r.toFloat(), title, s}); }

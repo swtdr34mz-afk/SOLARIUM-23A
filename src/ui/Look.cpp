@@ -2621,7 +2621,7 @@ void drawPyramidKey(Graphics &g, Rectangle<float> r, bool glass, bool lit, bool 
     Path body;
     body.addRoundedRectangle(r, cr);
     DropShadow(Colours::black.withAlpha(down ? 0.35f : 0.55f), down ? 3 : 6, {1, down ? 1 : 3}).drawForPath(g, body);
-    const Colour base = glass ? Colour(0xffa6e6f2) : Colour(0xffb4b8c0);
+    const Colour base = glass ? Colour(0xff86d6e6) : Colour(0xffb4b8c0);
     if (glass) {                         /* the light under the key, spilling round it */
         const Colour gl(0xff4fe6ff);
         ColourGradient og(gl.withAlpha(lit ? 0.55f : 0.22f), r.getCentreX(), r.getCentreY(), gl.withAlpha(0.0f), r.getCentreX() + r.getWidth() * 1.1f, r.getCentreY(), true);
@@ -2636,9 +2636,9 @@ void drawPyramidKey(Graphics &g, Rectangle<float> r, bool glass, bool lit, bool 
     struct F {
         Point<float> a, b;
         float light;                     /* facing the lamp (up and left) or away */
-    } f[4] = {{ir.getTopLeft(), ir.getTopRight(), 1.18f}, {ir.getTopRight(), ir.getBottomRight(), 0.80f},
-              {ir.getBottomRight(), ir.getBottomLeft(), 0.62f}, {ir.getBottomLeft(), ir.getTopLeft(), 1.02f}};
-    const float alpha = glass ? (lit ? 0.92f : 0.80f) : 1.0f;
+    } f[4] = {{ir.getTopLeft(), ir.getTopRight(), 1.07f}, {ir.getTopRight(), ir.getBottomRight(), 0.93f},
+              {ir.getBottomRight(), ir.getBottomLeft(), 0.86f}, {ir.getBottomLeft(), ir.getTopLeft(), 1.0f}};
+    const float alpha = glass ? (lit ? 0.85f : 0.72f) : 1.0f;
     for (auto &fc : f) {
         Path t;
         t.addTriangle(fc.a, fc.b, c);
@@ -2663,10 +2663,10 @@ void drawPyramidKey(Graphics &g, Rectangle<float> r, bool glass, bool lit, bool 
         g.fillRoundedRectangle(ir, 1.5f);
     }
     /* the ridges: lit where they face up and left, dark where they face away */
-    g.setColour(Colours::white.withAlpha(glass ? 0.55f : 0.45f));
-    g.drawLine(ir.getX(), ir.getY(), c.x, c.y, 0.7f);
-    g.drawLine(ir.getRight(), ir.getY(), c.x, c.y, 0.5f);
-    g.setColour(Colours::black.withAlpha(0.28f));
+    g.setColour(Colours::white.withAlpha(glass ? 0.28f : 0.25f));
+    g.drawLine(ir.getX(), ir.getY(), c.x, c.y, 0.6f);
+    g.drawLine(ir.getRight(), ir.getY(), c.x, c.y, 0.4f);
+    g.setColour(Colours::black.withAlpha(0.14f));
     g.drawLine(ir.getRight(), ir.getBottom(), c.x, c.y, 0.7f);
     g.drawLine(ir.getX(), ir.getBottom(), c.x, c.y, 0.5f);
     /* the lamp along the top edge, the stud in the middle */
@@ -2676,8 +2676,8 @@ void drawPyramidKey(Graphics &g, Rectangle<float> r, bool glass, bool lit, bool 
     g.fillEllipse(Rectangle<float>(2.2f, 2.2f).withCentre(c));
     g.setColour(Colours::black.withAlpha(0.35f));
     g.drawEllipse(Rectangle<float>(3.0f, 3.0f).withCentre(c.translated(0.4f, 0.5f)), 0.5f);
-    g.setColour(Colours::white.withAlpha(0.45f));
-    g.drawRoundedRectangle(r.reduced(0.4f), cr, 0.6f);
+    g.setColour(glass ? Colour(0xffc8f8ff).withAlpha(0.85f) : Colours::white.withAlpha(0.45f));   /* the rim: glass carries the light to its edge */
+    g.drawRoundedRectangle(r.reduced(0.5f), cr, glass ? 1.1f : 0.6f);
 }
 
 /* the polished stainless rim round the whole case: rounded corners, the lamp in it in bright patches, hairline
