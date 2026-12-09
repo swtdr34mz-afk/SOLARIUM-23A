@@ -2063,9 +2063,9 @@ void drawInnerGlow(Graphics &g, const InnerLed &l, float lv)
         g.setGradientFill(cg);
         g.fillEllipse(Rectangle<float>(R * 2.0f, R * 2.0f).withCentre(c));
     };
-    blob(120.0f, l.col, 0.42f * lv);                       /* the plastic lit round it */
-    blob(36.0f, l.col.brighter(0.4f), 0.75f * lv);         /* the haze round the LED */
-    blob(10.0f, l.col.interpolatedWith(Colours::white, 0.65f), 1.0f * jmin(1.0f, lv * 1.3f));   /* the LED itself, through the cloud */
+    blob(130.0f, l.col, 0.55f * lv);                       /* the plastic lit round it */
+    blob(44.0f, l.col.brighter(0.5f), 0.9f * lv);          /* the haze round the LED */
+    blob(14.0f, l.col.interpolatedWith(Colours::white, 0.7f), jmin(1.0f, lv * 1.4f));   /* the LED itself, through the cloud */
 }
 
 void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std::vector<Rectangle<float>> &print)
@@ -2159,7 +2159,7 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
     /* the LEDs: each on a little board of its own, in the free place nearest the middle of its section */
     leds.clear();
     const std::pair<const char *, std::pair<uint32, int>> want[] = {
-        {"DRONE 4", {0xffff2a20u, 0}}, {"5 STEP", {0xffffd21au, 1}}, {"DUAL", {0xff30f0ffu, 2}}, {"ORBIT", {0xff40ff5au, 3}}};
+        {"DRONE 2", {0xffff2a20u, 0}}, {"5 STEP", {0xffffd21au, 1}}, {"DUAL", {0xff30f0ffu, 2}}, {"ORBIT", {0xff40ff5au, 3}}};
     for (auto &w : want)
         for (auto &cs : caseSecs) {
             if (!cs.title.startsWith(w.first))
