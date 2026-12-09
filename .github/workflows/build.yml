@@ -78,6 +78,7 @@ jobs:
           r=build-panel/s23_panel_artefacts/Release/s23_panel
           [ -x "$r" ] || r=$(find build-panel -type f -name s23_panel -perm -u+x | head -1)
           $r shots/panel.png 1.0
+          S23_LEDS=1 $r shots/panel-leds.png 1.0
           $r --zoom 0 shots/zoom-drone1.png 1.5
           $r --zoom 7 shots/zoom-7.png 1.5
       - uses: actions/upload-artifact@v4

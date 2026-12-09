@@ -2030,6 +2030,8 @@ const std::vector<InnerLed> &innerLeds() { return leds; }
 float innerLedLevel(int pattern, double t)
 {
     auto bump = [](double x, double w) { return (float)std::exp(-(x * x) / (w * w)); };
+    if (innerLedsLit)
+        return 1.0f;
     switch (pattern) {
     case 0: {                            /* red: a heartbeat */
         const double ph = std::fmod(t, 1.25);

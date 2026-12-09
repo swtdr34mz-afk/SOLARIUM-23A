@@ -44,6 +44,7 @@ struct InnerLed {
 };
 const std::vector<InnerLed> &innerLeds();
 float innerLedLevel(int pattern, double seconds);
+inline bool innerLedsLit = false;       /* (pictures: every LED at its brightest) */
 void drawInnerGlow(juce::Graphics &, const InnerLed &, float level);
 struct CasePart {
     juce::Rectangle<float> r;            /* where it sits (page units) */
