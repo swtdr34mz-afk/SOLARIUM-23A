@@ -2319,7 +2319,7 @@ void clearPlastic(Image &img, const AffineTransform &t)
                 for (int k = 0; k < 3; k++) {
                     float under = a[k] * clear + m[k] * 0.26f + dp[k] * (0.74f - clear);
                     float c = (under * (0.08f + 0.70f * tc[k]) + tc[k] * (0.42f + 0.14f * cloud)) * (0.82f + 0.36f * cloud) * light;
-                    c = c * 1.18f + tc[k] * 0.16f * (1.0f - 0.5f * jlimit(0.0f, 1.0f, gu * gu + gv * gv));   /* lit from behind */
+                    c = c * 0.92f + tc[k] * 0.18f * (1.0f - 0.8f * jlimit(0.0f, 1.0f, gu * gu + gv * gv));   /* lit from behind */
                     c += tc[k] * 0.75f * std::exp(-inside / 4.0f) + 0.25f * std::exp(-inside / 1.6f);   /* the edges carry the light */
                     c += edge * (lit > 0.0f ? 0.50f * lit * (0.6f + 0.4f * tc[k]) : 0.20f * lit);
                     c += step * (lit > 0.0f ? 0.10f * lit : 0.05f * lit);
@@ -2328,7 +2328,7 @@ void clearPlastic(Image &img, const AffineTransform &t)
                 {                                /* neon: the colour pushed past what paint could do */
                     const float lum = 0.3f * o[0] + 0.59f * o[1] + 0.11f * o[2];
                     for (int k = 0; k < 3; k++)
-                        o[k] = lum + (o[k] - lum) * 1.35f;
+                        o[k] = lum + (o[k] - lum) * 1.45f;
                 }
                 setPx(dd, x, y, o);
             }
