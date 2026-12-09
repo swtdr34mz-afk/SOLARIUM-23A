@@ -588,7 +588,7 @@ void Plates::paint(Graphics &g)
         bool lit = ks.isNoteOn(channel, baseNote(i));
         bool sel = edit && i == selected;
         if (clearCase())                 /* CLEAR: a frosted key, lit from below */
-            drawClearKey(g, p, 4.0f, lit || sel, false, (uint32)(i * 977 + 3), sel ? AMBER_LED : Colour(0xff6af6ff));
+            drawPyramidKey(g, p, true, lit || sel, false, (uint32)(i * 977 + 3));
         else {
         if (lit || sel) {
             g.setColour(AMBER_LED.withAlpha(sel ? 0.4f : 0.25f));

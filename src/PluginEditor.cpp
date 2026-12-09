@@ -17,7 +17,7 @@ struct SolarisEditor::Header : Component {
     Rectangle<float> prev() const { return {522.0f, 18.0f, 26.0f, 26.0f}; }
     Rectangle<float> next() const { return {872.0f, 18.0f, 26.0f, 26.0f}; }
     Rectangle<float> save() const { return {912.0f, 18.0f, 26.0f, 26.0f}; }
-    Rectangle<float> read() const { return {1000.0f, 15.0f, 544.0f, 32.0f}; }
+    Rectangle<float> read() const { return {1000.0f, 15.0f, 520.0f, 32.0f}; }
     void paint(Graphics &g) override
     {
         drawLogo(g, logo());

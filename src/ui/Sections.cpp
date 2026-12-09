@@ -166,7 +166,7 @@ void Page::paintBackground(Graphics &g, float px)
     if (clearCase()) {
         drawClearWear(g, getLocalBounds().toFloat(), px);
         drawClearVignette(g, getLocalBounds().toFloat());
-        drawPanelEdge(g, getLocalBounds().toFloat());
+        drawClearRim(g, getLocalBounds().toFloat());
     } else {
         drawWear(g, getLocalBounds().toFloat(), px);
         drawPanelEdge(g, getLocalBounds().toFloat());
