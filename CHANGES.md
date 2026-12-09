@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- No more crash when closing the plugin or the host: the lit case's lamp pictures now go with the last window
 
 ## 1.11.2
 - No more hang when closing FL Studio with the plugin loaded: no settings object is left over for the moment the host unloads it

@@ -72,6 +72,8 @@ void acquireResources()
     users++;
 }
 
+void dropCase();                         /* (below: the CLEAR case's lamps and their light pictures) */
+
 void releaseResources()
 {
     std::unique_ptr<Res> gone;
@@ -83,6 +85,7 @@ void releaseResources()
         gone = std::move(res);
     }
     gone.reset();                        /* (the fonts, the coat, the tag) */
+    dropCase();                          /* (the inner lamps' light pictures: never left for the host's unload) */
     Typeface::clearTypefaceCache();
     ImageCache::releaseUnusedImages();
 }
@@ -1802,7 +1805,7 @@ struct CaseSec {
     String title;
 };
 std::vector<CaseSec> caseSecs;
-std::vector<InnerLed> leds;
+std::vector<InnerLed> leds;              /* (their light pictures go with the last window: dropCase) */
 std::vector<CasePart> caseParts;   /* (the controls on top: no LED light falls on them) */
 int slotOf(const String &t)
 {
@@ -2133,6 +2136,13 @@ void wire(Graphics &g, Point<float> a, Point<float> b, Colour c, float w, Random
 } // namespace
 
 const std::vector<InnerLed> &innerLeds() { return leds; }
+
+void dropCase()
+{
+    std::vector<InnerLed>().swap(leds);
+    std::vector<CaseSec>().swap(caseSecs);
+    std::vector<CasePart>().swap(caseParts);
+}
 
 float innerLedLevel(int pattern, double t)
 {
