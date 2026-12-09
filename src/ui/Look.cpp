@@ -2601,6 +2601,32 @@ void drawClearFrame(Graphics &g, Rectangle<float> r)
 
 void drawClearVignette(Graphics &g, Rectangle<float> r)
 {
+    /* the photo: the studio window mirrored in the glossy top as two long soft bands, and a fine grain over all */
+    {
+        Graphics::ScopedSaveState st(g);
+        g.addTransform(AffineTransform::rotation(-0.42f, r.getCentreX(), r.getCentreY()));
+        for (auto b : {std::pair<float, float>{-0.18f, 90.0f}, {-0.05f, 34.0f}}) {
+            const float x = r.getCentreX() + r.getWidth() * b.first;
+            ColourGradient wg(Colours::white.withAlpha(0.0f), x - b.second, 0.0f, Colours::white.withAlpha(0.0f), x + b.second, 0.0f, false);
+            wg.addColour(0.5, Colours::white.withAlpha(0.07f));
+            g.setGradientFill(wg);
+            g.fillRect(Rectangle<float>(x - b.second, r.getY() - r.getHeight(), b.second * 2.0f, r.getHeight() * 3.0f));
+        }
+    }
+    {
+        static Image grain = [] {
+            Image im(Image::ARGB, 192, 192, true);
+            Random rnd(5);
+            for (int y = 0; y < 192; y++)
+                for (int x = 0; x < 192; x++) {
+                    const float v = rnd.nextFloat();
+                    im.setPixelAt(x, y, (v > 0.5f ? Colours::white : Colours::black).withAlpha(std::fabs(v - 0.5f) * 0.10f));
+                }
+            return im;
+        }();
+        g.setTiledImageFill(grain, 0, 0, 1.0f);
+        g.fillRect(r);
+    }
     /* the photo's falloff: the lamp up left, the corners and the lower right in shade */
     ColourGradient v(Colours::transparentBlack, r.getX() + r.getWidth() * 0.32f, r.getY() + r.getHeight() * 0.25f, Colours::black.withAlpha(0.42f),
                      r.getRight() + r.getWidth() * 0.05f, r.getBottom() + r.getHeight() * 0.1f, true);

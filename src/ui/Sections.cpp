@@ -152,9 +152,9 @@ void Page::paintBackground(Graphics &g, float px)
             Graphics::ScopedSaveState s(g);
             g.addTransform(AffineTransform::rotation(-MathConstants<float>::halfPi, t.r.getCentreX(), t.r.getCentreY()));
             auto rr = Rectangle<float>(t.r.getHeight(), t.r.getWidth()).withCentre(t.r.getCentre());
-            g.setColour(clearCase() ? titleInk() : ink());
+            g.setColour(clearCase() ? Colour(0xff17181c).withAlpha(0.85f) : ink());   /* (CLEAR: a dark tab, the name in yellow) */
             g.fillRect(rr);
-            g.setColour(inkOn());
+            g.setColour(clearCase() ? titleInk() : inkOn());
             g.setFont(font(Face::title, t.size * printScale));
             g.drawText(t.text, rr, Justification::centred, false);
         } else
