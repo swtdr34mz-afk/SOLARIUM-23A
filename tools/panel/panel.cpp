@@ -186,6 +186,19 @@ int main(int argc, char **argv)
         FileOutputStream out(f);
         return out.openedOk() && PNGImageFormat().writeImageToStream(img, out) ? 0 : 1;
     }
+    if (!std::strcmp(argv[1], "--close")) {   /* the last window closed: no picture of the case left for the host's unload */
+        SolarisProcessor proc;
+        {
+            std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
+            ed->setSize(SolarisEditor::W, SolarisEditor::H);
+            static_cast<SolarisEditor *>(ed.get())->settle();
+            ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
+            if (s23::innerLeds().empty()) { std::printf("close: the case drew no lamps (test broken)\n"); return 1; }
+        }
+        const bool ok = s23::innerLeds().empty();
+        std::printf(ok ? "close: nothing left\n" : "close: lamp pictures left after the last window\n");
+        return ok ? 0 : 1;
+    }
     if (!std::strcmp(argv[1], "--labels")) {   /* every printed name: inside its section, clear of lines, parts and other names */
         SolarisProcessor proc;
         std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
