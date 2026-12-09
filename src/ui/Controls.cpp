@@ -566,7 +566,7 @@ void Plates::paint(Graphics &g)
         }
         /* the note it plays, printed under it (a tuned plate's in amber) */
         bool tuned = std::fabs(offset(i)) > 0.004f;
-        g.setColour(sel ? AMBER_LED : tuned ? AMBER_LED.withAlpha(0.85f) : ink().withAlpha(0.75f));
+        g.setColour(sel ? AMBER_LED : tuned ? AMBER_LED.withAlpha(0.85f) : FIELD_INK.withAlpha(0.75f));
         g.setFont(font(Face::label, 9.5f * printScale));
         g.drawFittedText(plateName(i), Rectangle<int>((int)p.getX() - 8, getHeight() - 16, (int)p.getWidth() + 16, 16), Justification::centred, 1, 0.7f);
     }
@@ -721,13 +721,14 @@ void PlateEditor::paint(Graphics &g)
 {
     const bool on = plates.editing();
     drawButton(g, editBox(), on, false, true);
-    g.setColour(ink());
+    g.setColour(FIELD_INK);
     g.setFont(font(Face::label, 10.0f));
     g.drawText("EDIT", editBox().translated(0.0f, 44.0f).withHeight(12.0f), Justification::centred, false);
     auto *p = param();
     auto kb = knobBox();
+    knobPlastic = caseKnob(1);
     drawKnob(g, kb.withTrimmedBottom(14.0f).withSizeKeepingCentre(60.0f, 60.0f), p ? p->getValue() : 0.5f, KS::blue, true, true);
-    g.setColour(ink().withAlpha(on ? 1.0f : 0.45f));
+    g.setColour(FIELD_INK.withAlpha(on ? 1.0f : 0.45f));
     g.drawText("NOTE", kb.withTrimmedTop(kb.getHeight() - 13.0f), Justification::centred, false);
     drawLcd(g, lcdBox());
     g.setColour(lcdText().withAlpha(on ? 1.0f : 0.35f));

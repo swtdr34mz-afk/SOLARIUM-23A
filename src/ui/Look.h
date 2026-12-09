@@ -24,7 +24,8 @@ int finish();
 juce::Colour panelColour();
 juce::Colour ink();                      /* the print: black, or white on the blue panel */
 juce::Colour lcdText();
-juce::Colour inkOn();                    /* the print on a bar of the print's colour */
+juce::Colour inkOn();
+inline const juce::Colour FIELD_INK{0xffe2d7bc};   /* the print on the black touch field (either look) */                    /* the print on a bar of the print's colour */
 
 /* The CLEAR case (2.0): every section a piece of coloured see-through plastic over a pale floor, a few neon parts
  * inside, the knobs neon plastic. Groups: 0 the drones (grape), 1 modulation (ice blue), 2 the sound (aqua),
