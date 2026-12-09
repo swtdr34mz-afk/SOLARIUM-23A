@@ -191,7 +191,7 @@ void Switch::paintFace(Graphics &g)
         drawToggle(g, r.withSizeKeepingCentre(jmin(r.getWidth(), 22.0f), jmin(r.getHeight(), 34.0f)), on());
     else
         /* (the black ON buttons stay dark: their state is in the row of lamps, as on the instrument) */
-        drawButton(g, r.withSizeKeepingCentre(jmin(r.getWidth(), 22.0f), jmin(r.getHeight(), 22.0f)), style == SW::buttonGrey && on(),
+        drawButton(g, r.withSizeKeepingCentre(jmin(r.getWidth(), 22.0f), jmin(r.getHeight(), 22.0f)), (style == SW::buttonGrey || clearCase()) && on(),
                    down, style == SW::buttonGrey);
     if (legend.isNotEmpty())
         drawLegend(g, legend, lg, 10.0f);

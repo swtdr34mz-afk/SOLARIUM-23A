@@ -1414,7 +1414,8 @@ void drawButton(Graphics &g, Rectangle<float> r, bool on, bool down, bool lens)
 {
     if (clearCase()) {
         const float d = jmin(r.getWidth(), r.getHeight()) * 0.86f;
-        drawClearKey(g, Rectangle<float>(d, d).withCentre(r.getCentre()), d * 0.5f, on, down, (uint32)(r.getX() * 31.0f + r.getY()), Colour(0xffffb02e));
+        drawClearKey(g, Rectangle<float>(d, d).withCentre(r.getCentre()), d * 0.5f, on, down, (uint32)(r.getX() * 31.0f + r.getY()),
+                     inkSlot >= 0 ? caseTint(inkSlot).brighter(0.5f) : Colour(0xffffb02e));
         return;
     }
     const float d = jmin(r.getWidth(), r.getHeight());
@@ -1800,8 +1801,8 @@ int slotOf(const String &t)
 /* deep jewel tones: grape, sapphire, bottle green, ruby, cobalt, petrol, amber, smoke */
 const Colour TINT[8] = {Colour(0xffa23cff), Colour(0xff1f9bff), Colour(0xff2fe048), Colour(0xffff2a6a),
                         Colour(0xff3a5cff), Colour(0xff10e0d0), Colour(0xffff8a10), Colour(0xff8890a0)};
-const Colour INK[8] = {Colour(0xfff0ecdc), Colour(0xfff0ecdc), Colour(0xfff0ecdc), Colour(0xfff0ecdc),
-                       Colour(0xfff0ecdc), Colour(0xfff0ecdc), Colour(0xfff0ecdc), Colour(0xfff0ecdc)};
+const Colour INK[8] = {Colour(0xfff6f6fa), Colour(0xfff6f6fa), Colour(0xfff6f6fa), Colour(0xfff6f6fa),
+                       Colour(0xfff6f6fa), Colour(0xfff6f6fa), Colour(0xfff6f6fa), Colour(0xfff6f6fa)};
 inline void getPx(const Image::BitmapData &bd, int x, int y, float *o)
 {
     const uint8 *p = bd.getPixelPointer(x, y);
@@ -2310,7 +2311,8 @@ void clearPlastic(Image &img, const AffineTransform &t)
                 for (int k = 0; k < 3; k++) {
                     float under = a[k] * clear + m[k] * 0.26f + dp[k] * (0.74f - clear);
                     float c = (under * (0.18f + 0.60f * tc[k]) + tc[k] * (0.30f + 0.14f * cloud)) * (0.80f + 0.40f * cloud) * light;
-                    c = c * (1.0f - 0.30f * rim * (1.0f - tc[k])) + tc[k] * 0.28f * rim * rim;
+                    c = c * 1.18f + tc[k] * 0.16f * (1.0f - 0.5f * jlimit(0.0f, 1.0f, gu * gu + gv * gv));   /* lit from behind */
+                    c += tc[k] * 0.75f * std::exp(-inside / 4.0f) + 0.25f * std::exp(-inside / 1.6f);   /* the edges carry the light */
                     c += edge * (lit > 0.0f ? 0.50f * lit * (0.6f + 0.4f * tc[k]) : 0.20f * lit);
                     c += step * (lit > 0.0f ? 0.10f * lit : 0.05f * lit);
                     o[k] = c + grain;
@@ -2569,6 +2571,14 @@ void drawClearFrame(Graphics &g, Rectangle<float> r)
             g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.45f), o.getX(), o.getY(), Colours::transparentBlack, o.getX() + 7.0f, o.getY() + 7.0f, false));
             g.fillRect(o.withHeight(8.0f));
             g.fillRect(o.withWidth(8.0f));
+        }
+        /* the tile's light leaking out over the frame's seam */
+        {
+            const Colour tc = TINT[s.slot];
+            for (int i = 6; i >= 1; i--) {
+                g.setColour(tc.brighter(0.3f).withAlpha(0.07f * (7.0f - (float)i) / 6.0f + 0.02f));
+                g.drawRoundedRectangle(o.expanded((float)i * 1.3f), 7.0f + (float)i, 2.0f);
+            }
         }
         /* the chamfer: lit along the bottom and right (it faces the lamp there), dark along the top and left */
         g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.7f), o.getX(), o.getY(), Colours::white.withAlpha(0.45f), o.getRight(), o.getBottom(), false));
