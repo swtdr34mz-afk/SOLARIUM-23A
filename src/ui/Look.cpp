@@ -2614,7 +2614,7 @@ void drawClearVignette(Graphics &g, Rectangle<float> r)
         }
     }
     {
-        static Image grain = [] {
+        const Image grain = [] {   /* (made each time: nothing static left behind at unload) */
             Image im(Image::ARGB, 192, 192, true);
             Random rnd(5);
             for (int y = 0; y < 192; y++)
