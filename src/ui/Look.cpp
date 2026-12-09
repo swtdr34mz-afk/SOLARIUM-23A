@@ -1975,7 +1975,7 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
        screw bosses in the corners, a coiled cord or two through the case */
     auto blocked = [&](Rectangle<float> b) {
         for (auto &p : parts)
-            if (p.r.expanded(p.knob ? p.R * 0.35f + 4.0f : 4.0f).intersects(b))
+            if (p.r.expanded(p.knob ? p.R * 0.35f + 6.0f : 14.0f).intersects(b))
                 return true;
         for (auto &t : print)
             if (t.expanded(3.0f).intersects(b))
@@ -2009,7 +2009,7 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
         bool done = false;
         for (int tries = 0; tries < 400 && !done; tries++) {
             const bool bell = bells < 2 && rs.nextFloat() < 0.35f;
-            const float w = bell ? 46.0f : 58.0f, h = bell ? 46.0f : 36.0f;
+            const float w = bell ? 38.0f : 58.0f, h = bell ? 38.0f : 36.0f;
             if (sr.getWidth() < w || sr.getHeight() < h)
                 break;
             auto b = Rectangle<float>(w, h).withPosition(sr.getX() + rs.nextFloat() * (sr.getWidth() - w), sr.getY() + rs.nextFloat() * (sr.getHeight() - h));
@@ -2036,6 +2036,32 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
             all = all.getUnion(s2.first);
         const Colour cords[] = {Colour(0xff1cc8d4), Colour(0xffff4f9a), Colour(0xffffd31f)};
         int ci = 0;
+        /* the long gaps right across the case: a cord along each of the first two, swinging a little */
+        int across = 0;
+        for (float y = all.getY() + 20.0f; y < all.getBottom() - 20.0f && across < 2; y += 1.0f) {
+            bool free = true;
+            for (auto &s2 : caseSecs)
+                free &= !(y >= s2.first.getY() - 1.0f && y <= s2.first.getBottom() + 1.0f);
+            if (!free)
+                continue;
+            float y1 = y;
+            while (y1 < all.getBottom()) {
+                bool f2 = true;
+                for (auto &s2 : caseSecs)
+                    f2 &= !(y1 + 1.0f >= s2.first.getY() - 1.0f && y1 + 1.0f <= s2.first.getBottom() + 1.0f);
+                if (!f2)
+                    break;
+                y1 += 1.0f;
+            }
+            const float yc = (y + y1) * 0.5f;
+            std::vector<Point<float>> pts;
+            for (int k = 0; k <= 8; k++)
+                pts.push_back({all.getX() - 10.0f + (all.getWidth() + 20.0f) * (float)k / 8.0f, yc + (k % 2 ? 5.0f : -4.0f) * (0.6f + 0.4f * rnd.nextFloat())});
+            coilCord(g, pts, cords[(across + 1) % 3]);
+            across++;
+            ci = 1;
+            y = y1 + 1.0f;
+        }
         /* a gap: a line between two sections lying side by side or one above the other */
         for (size_t i = 0; i < caseSecs.size() && ci < 3; i++)
             for (size_t j = 0; j < caseSecs.size() && ci < 3; j++) {
