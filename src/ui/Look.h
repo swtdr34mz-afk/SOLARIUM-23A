@@ -25,21 +25,17 @@ juce::Colour panelColour();
 juce::Colour ink();                      /* the print: black, or white on the blue panel */
 juce::Colour lcdText();
 juce::Colour inkOn();
-inline const juce::Colour FIELD_INK{0xffe2d7bc};   /* the print on the black touch field (either look) */                    /* the print on a bar of the print's colour */
+juce::Colour fieldInk();                 /* the print on the touch field */                    /* the print on a bar of the print's colour */
 
-/* The CLEAR case (2.0): every section a piece of coloured see-through plastic over a pale floor, a few neon parts
- * inside, the knobs neon plastic. Groups: 0 the drones (grape), 1 modulation (ice blue), 2 the sound (aqua),
- * 3 keys and mixer (clear). */
+/* The CLEAR case (2.0): every section a piece of cloudy coloured see-through plastic, a different colour each, the
+ * insides half seen through it; the print in neon ink; the knobs greys and frosted white; the keys clear frosted. */
 bool clearCase();
 void setCaseSections(const std::vector<std::pair<juce::Rectangle<float>, juce::String>> &s);
-int caseGroup(juce::Point<float> p);     /* the group of the section at p (3 outside any) */
-juce::Colour caseTint(int group);
-juce::Colour caseSticker(int group);
-juce::Colour caseKnob(int group);
-inline juce::Colour knobPlastic{0xffff3f8e};   /* (the colour the next plastic knob is drawn in) */
+int caseGroup(juce::Point<float> p);     /* the colour slot of the section at p (-1: outside any) */
+juce::Colour caseTint(int slot);
+juce::Colour caseInk(int slot);
+inline int inkSlot = -1;                 /* the section the next print belongs to (its neon ink); -1: neon yellow */
 void drawClearFloor(juce::Graphics &, juce::Rectangle<float> r);
-/* the parts inside, under the plastic: a neon block under every control, thin wires between, their shadows; and the
- * far shadows the controls on top throw through it onto the floor */
 struct CasePart {
     juce::Rectangle<float> r;            /* where it sits (page units) */
     bool knob;                           /* a knob: a neon block under it, a round shadow */
@@ -51,6 +47,8 @@ void drawClearInside(juce::Graphics &, const std::vector<CasePart> &parts, const
 void clearPlastic(juce::Image &img, const juce::AffineTransform &pageToImage);
 void drawClearWear(juce::Graphics &, juce::Rectangle<float> r, float px);
 void drawClearEdge(juce::Graphics &, juce::Rectangle<float> r);
+void drawClearKey(juce::Graphics &, juce::Rectangle<float> r, float corner, bool lit, bool down, juce::uint32 seed,
+                  juce::Colour glow = juce::Colour(0xff7dffb0));
 
 enum class Face { label, title, logo, mono };
 /* the print's size: the desktop panel prints its legends larger than set, readable at the window's usual size (the

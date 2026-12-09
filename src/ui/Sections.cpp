@@ -17,8 +17,7 @@ void Page::render(Image &img, const AffineTransform &t, float tileScale, Point<i
     if (clearCase()) {
         std::vector<std::pair<Rectangle<float>, String>> secs;
         for (auto &sr : sections)
-            if (sr.sec != Sec::field)
-                secs.push_back({sr.r, sr.title});
+            secs.push_back({sr.r, sr.title});
         setCaseSections(secs);
         {
             Graphics cg(img);
@@ -60,7 +59,7 @@ std::vector<CasePart> Page::parts() const
         if (auto *k = dynamic_cast<Knob *>(c); k != nullptr && !k->fader) {
             auto ka = k->knobArea().translated(b.getX(), b.getY());
             v.push_back({ka, true, jmin(ka.getWidth(), ka.getHeight()) * 0.5f * (k->ticks ? 0.72f : 0.84f), b});
-        } else if (b.getWidth() < 400.0f && b.getHeight() < 300.0f)
+        } else
             v.push_back({b, false, 0.0f, b});
     }
     return v;
@@ -138,13 +137,15 @@ void Page::paintBackground(Graphics &g, float px)
 {
     for (auto &s : sections)
         drawSection(g, s.r, s.title, s.sec);
-    g.setColour(ink().withAlpha(0.6f));
     for (auto &l : dotted) {
+        inkSlot = caseGroup(l.getPointAlongLineProportionally(0.5f));
+        g.setColour(ink().withAlpha(0.6f));
         float len = l.getLength();
         for (float t = 0.0f; t < len; t += 5.0f)
             g.fillEllipse(Rectangle<float>(1.5f, 1.5f).withCentre(l.getPointAlongLine(t)));
     }
     for (auto &t : texts) {
+        inkSlot = caseGroup(t.r.getCentre());
         if (t.vertical) {                /* a bar of the print with the letters standing up (the rows' names) */
             Graphics::ScopedSaveState s(g);
             g.addTransform(AffineTransform::rotation(-MathConstants<float>::halfPi, t.r.getCentreX(), t.r.getCentreY()));
@@ -157,6 +158,7 @@ void Page::paintBackground(Graphics &g, float px)
         } else
             drawLegend(g, t.text, t.r, t.size);
     }
+    inkSlot = -1;
     if (extra)
         extra(g);
     if (clearCase()) {
@@ -242,8 +244,10 @@ void Builder::classic(int d, R r)
     knob(pid("d%d_swirl", d).toRawUTF8(), "SWIRL", KS::blue, {x + 246, y + 160, 48, 80}, 38.0f, true);
     auto lf = meters.light;
     const float off = 0.13f * (float)d;
-    add(new Lamp(Lamp::orbit, [lf, off] { return lf() + off; }), {x + 236, y + 240, 50, 50});
-    text({x + 152, y + 252, 82, 22}, "dark  |  wander  |  orbit", 8.0f);
+    add(new Lamp(Lamp::orbit, [lf, off] { return lf() + off; }), {x + 199, y + 240, 48, 48});
+    text({x + 250, y + 243, 44, 12}, "dark", 8.5f);
+    text({x + 250, y + 257, 44, 12}, "wander", 8.5f);
+    text({x + 250, y + 271, 44, 12}, "orbit", 8.5f);
 }
 
 /* DRONE 3, 6: the modulator (RATE, x1/x10), FM AMT, the tone (PITCH, LOW/HIGH), the switches FM and AM, DIVIDER,
