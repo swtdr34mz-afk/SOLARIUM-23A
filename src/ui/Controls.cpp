@@ -265,7 +265,11 @@ void XYPad::paint(Graphics &g)
         Point<float> p(area.getX() + px.getValue() * area.getWidth(), area.getBottom() - py.getValue() * area.getHeight());
         const Colour boot(0xffff4f9a);
         const float B = jmin(f.getWidth(), f.getHeight()) * 0.30f;
-        softShadow(g, c, B * 0.9f, B * 1.3f, 0.4f, {B * 0.1f, B * 0.15f});
+        {
+            auto sc = c.translated(B * 0.1f, B * 0.15f);
+            g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.4f), sc.x, sc.y, Colours::transparentBlack, sc.x + B * 1.3f, sc.y, true));
+            g.fillEllipse(Rectangle<float>(B * 2.6f, B * 2.6f).withCentre(sc));
+        }
         for (int i = 6; i >= 0; i--) {   /* the boot: see-through neon rubber in folds */
             float rr = B * (0.35f + 0.1f * (float)i);
             auto bc = c + (p - c) * (0.06f * (float)(6 - i));
