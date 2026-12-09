@@ -17,13 +17,38 @@ enum class SW { toggle, button, buttonGrey, key };
 enum class Sec { panel, field };
 
 /* the panel's finish */
-enum Finish { F_ORANGE, F_YELLOW, F_WHITE, F_BLUE, F_PINK, NFINISH };
+enum Finish { F_CLEAR, F_RELIC, NFINISH };   /* CLEAR: the see-through case; RELIC: the old black panel */
 const char *finishName(int f);
 void setFinish(int f);
 int finish();
 juce::Colour panelColour();
 juce::Colour ink();                      /* the print: black, or white on the blue panel */
 juce::Colour lcdText();
+juce::Colour inkOn();                    /* the print on a bar of the print's colour */
+
+/* The CLEAR case (2.0): every section a piece of coloured see-through plastic over a pale floor, a few neon parts
+ * inside, the knobs neon plastic. Groups: 0 the drones (grape), 1 modulation (ice blue), 2 the sound (aqua),
+ * 3 keys and mixer (clear). */
+bool clearCase();
+void setCaseSections(const std::vector<std::pair<juce::Rectangle<float>, juce::String>> &s);
+int caseGroup(juce::Point<float> p);     /* the group of the section at p (3 outside any) */
+juce::Colour caseTint(int group);
+juce::Colour caseSticker(int group);
+juce::Colour caseKnob(int group);
+inline juce::Colour knobPlastic{0xffff3f8e};   /* (the colour the next plastic knob is drawn in) */
+void drawClearFloor(juce::Graphics &, juce::Rectangle<float> r);
+/* the parts inside, under the plastic: a neon block under every control, thin wires between, their shadows; and the
+ * far shadows the controls on top throw through it onto the floor */
+struct CasePart {
+    juce::Rectangle<float> r;            /* where it sits (page units) */
+    bool knob;                           /* a knob: a neon block under it, a round shadow */
+    float R;                             /* (a knob's radius) */
+};
+void drawClearInside(juce::Graphics &, const std::vector<CasePart> &parts);
+/* the plastic itself, pixel by pixel over what is beneath: coloured, a little hazy, deeper at its rim, the rim lit */
+void clearPlastic(juce::Image &img, const juce::AffineTransform &pageToImage);
+void drawClearWear(juce::Graphics &, juce::Rectangle<float> r, float px);
+void drawClearEdge(juce::Graphics &, juce::Rectangle<float> r);
 
 enum class Face { label, title, logo, mono };
 /* the print's size: the desktop panel prints its legends larger than set, readable at the window's usual size (the

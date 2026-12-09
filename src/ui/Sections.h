@@ -41,8 +41,11 @@ struct Page : juce::Component {
     std::function<void(int)> onSection;  /* a section's name tab clicked (its index in sections) */
     int tabAt(juce::Point<float>) const;
     void setZoom(juce::Rectangle<float> r);   /* the section shown large (empty: none): drawn sharp at its size */
+    void invalidate();                   /* the look changed: the background drawn again */
 
 private:
+    void render(juce::Image &img, const juce::AffineTransform &t, float tileScale, juce::Point<int> tileOrigin);
+    std::vector<CasePart> parts() const;
     juce::Image cache;                  /* the panel, its print and its wear: drawn once */
     float cacheScale = 0.0f;
     juce::Rectangle<float> zoomR;       /* (zoomed: that part of the panel drawn again at the zoom's resolution) */

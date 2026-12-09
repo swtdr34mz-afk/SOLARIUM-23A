@@ -455,7 +455,10 @@ void SolarisEditor::finishMenu()
         if (r > 0) {
             setFinish(r - 1);
             proc.uiFinish = r - 1;
-            page.repaint();
+            page.invalidate();
+            for (auto *c : page.getChildren())
+                c->repaint();
+            repaint();
         }
     });
 }

@@ -77,11 +77,9 @@ jobs:
           mkdir -p shots
           r=build-panel/s23_panel_artefacts/Release/s23_panel
           [ -x "$r" ] || r=$(find build-panel -type f -name s23_panel -perm -u+x | head -1)
-          $r shots/0-now.png 0.6
-          S23_PANEL=3a1416 $r shots/1-oxblood.png 0.6
-          S23_PANEL=12302f $r shots/2-petrol.png 0.6
-          S23_PANEL=2e3220 $r shots/3-olive.png 0.6
-          S23_PANEL=151c2e $r shots/4-midnight.png 0.6
+          $r shots/panel.png 1.0
+          $r --zoom 0 shots/zoom-drone1.png 1.5
+          $r --zoom 7 shots/zoom-7.png 1.5
       - uses: actions/upload-artifact@v4
         with:
           name: SOLARIUM-panel

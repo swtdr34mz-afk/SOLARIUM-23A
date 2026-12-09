@@ -9,6 +9,64 @@ using R = Rectangle<int>;
 
 static String U(const char *s) { return String::fromUTF8(s); }
 
+/* the background into an image: the panel (or, CLEAR, the floor, the parts inside, the plastic over them), the print
+ * and the wear; t: page units to the image's pixels */
+void Page::render(Image &img, const AffineTransform &t, float tileScale, Point<int> tileOrigin)
+{
+    const float px = 1.0f / t.mat00;
+    if (clearCase()) {
+        std::vector<std::pair<Rectangle<float>, String>> secs;
+        for (auto &sr : sections)
+            if (sr.sec != Sec::field)
+                secs.push_back({sr.r, sr.title});
+        setCaseSections(secs);
+        {
+            Graphics cg(img);
+            cg.addTransform(t);
+            drawClearFloor(cg, getLocalBounds().toFloat());
+            drawClearInside(cg, parts());
+        }
+        clearPlastic(img, t);
+        Graphics cg(img);
+        cg.addTransform(t);
+        paintBackground(cg, px);
+        return;
+    }
+    Graphics cg(img);
+    {
+        Graphics::ScopedSaveState s(cg);
+        cg.addTransform(t);
+        drawPanel(cg, getLocalBounds().toFloat());
+    }
+    cg.setTiledImageFill(coatTile(tileScale), tileOrigin.x, tileOrigin.y, 1.0f);   /* (in screen pixels: the relief at full resolution) */
+    cg.fillAll();
+    cg.addTransform(t);
+    paintBackground(cg, px);
+}
+
+std::vector<CasePart> Page::parts() const
+{
+    std::vector<CasePart> v;
+    for (auto *c : getChildren()) {
+        if (!c->isVisible())
+            continue;
+        auto b = c->getBounds().toFloat();
+        if (auto *k = dynamic_cast<Knob *>(c); k != nullptr && !k->fader) {
+            auto ka = k->knobArea().translated(b.getX(), b.getY());
+            v.push_back({ka, true, jmin(ka.getWidth(), ka.getHeight()) * 0.5f * (k->ticks ? 0.72f : 0.84f)});
+        } else if (b.getWidth() < 400.0f && b.getHeight() < 300.0f)
+            v.push_back({b, false, 0.0f});
+    }
+    return v;
+}
+
+void Page::invalidate()
+{
+    cache = {};
+    zoomCache = {};
+    repaint();
+}
+
 void Page::paint(Graphics &g)
 {
     /* the background (the panel, its coat, the frames, the print, the wear) drawn once at the screen's own pixel
@@ -18,16 +76,7 @@ void Page::paint(Graphics &g)
     if (!cache.isValid() || (std::fabs(sc - cacheScale) > 0.02f && !live && zoomR.isEmpty())) {
         cacheScale = sc;
         cache = Image(Image::RGB, (int)std::ceil((float)getWidth() * sc), (int)std::ceil((float)getHeight() * sc), false);
-        Graphics cg(cache);
-        {
-            Graphics::ScopedSaveState s(cg);
-            cg.addTransform(AffineTransform::scale(sc));
-            drawPanel(cg, getLocalBounds().toFloat());
-        }
-        cg.setTiledImageFill(coatTile(sc), 0, 0, 1.0f);   /* (in screen pixels: the relief at full resolution) */
-        cg.fillAll();
-        cg.addTransform(AffineTransform::scale(sc));
-        paintBackground(cg, 1.0f / sc);
+        render(cache, AffineTransform::scale(sc), sc, {});
     }
     Graphics::ScopedSaveState s(g);
     g.setImageResamplingQuality(live ? Graphics::mediumResamplingQuality : Graphics::highResamplingQuality);
@@ -40,17 +89,8 @@ void Page::paint(Graphics &g)
         zoomScale = sc;
         const float zsc = jmin(sc, 12.0f);
         zoomCache = Image(Image::RGB, jmax(1, (int)std::ceil(zoomR.getWidth() * zsc)), jmax(1, (int)std::ceil(zoomR.getHeight() * zsc)), false);
-        Graphics cg(zoomCache);
-        const auto toZoom = AffineTransform::translation(-zoomR.getX(), -zoomR.getY()).scaled(zsc);
-        {
-            Graphics::ScopedSaveState s2(cg);
-            cg.addTransform(toZoom);
-            drawPanel(cg, getLocalBounds().toFloat());
-        }
-        cg.setTiledImageFill(coatTile(zsc), (int)std::lround(-zoomR.getX() * zsc), (int)std::lround(-zoomR.getY() * zsc), 1.0f);
-        cg.fillAll();
-        cg.addTransform(toZoom);
-        paintBackground(cg, 1.0f / zsc);
+        render(zoomCache, AffineTransform::translation(-zoomR.getX(), -zoomR.getY()).scaled(zsc), zsc,
+               {(int)std::lround(-zoomR.getX() * zsc), (int)std::lround(-zoomR.getY() * zsc)});
     }
     if (zoomCache.isValid())
         g.drawImage(zoomCache, zoomR);
@@ -105,7 +145,7 @@ void Page::paintBackground(Graphics &g, float px)
             auto rr = Rectangle<float>(t.r.getHeight(), t.r.getWidth()).withCentre(t.r.getCentre());
             g.setColour(ink());
             g.fillRect(rr);
-            g.setColour(Colour(0xff151515));
+            g.setColour(inkOn());
             g.setFont(font(Face::title, t.size * printScale));
             g.drawText(t.text, rr, Justification::centred, false);
         } else
@@ -113,8 +153,13 @@ void Page::paintBackground(Graphics &g, float px)
     }
     if (extra)
         extra(g);
-    drawWear(g, getLocalBounds().toFloat(), px);
-    drawPanelEdge(g, getLocalBounds().toFloat());
+    if (clearCase()) {
+        drawClearWear(g, getLocalBounds().toFloat(), px);
+        drawClearEdge(g, getLocalBounds().toFloat());
+    } else {
+        drawWear(g, getLocalBounds().toFloat(), px);
+        drawPanelEdge(g, getLocalBounds().toFloat());
+    }
     for (auto &p : screws)
         drawScrew(g, p, 5.5f);
 }

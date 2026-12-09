@@ -102,7 +102,7 @@ bool liveResizing(const Component &c)
 /* (drawn again only when it turns: the Mac may repaint everything at once, and a resize only stretches it) */
 void Knob::paint(Graphics &g)
 {
-    String key = String(param.getValue(), 6) + (showValue ? param.getCurrentValueAsText() : String());
+    String key = String(param.getValue(), 6) + (showValue ? param.getCurrentValueAsText() : String()) + String(finish());
     snap.paint(*this, g, key, [this](Graphics &ig) { paintFace(ig); });
 }
 
@@ -116,6 +116,8 @@ void Knob::paintFace(Graphics &g)
             drawLegend(g, legend, r.removeFromBottom(13.0f), 10.5f);
         return;
     }
+    if (clearCase())
+        knobPlastic = caseKnob(caseGroup(getBoundsInParent().toFloat().getCentre()));
     drawKnob(g, knobArea(), param.getValue(), style, bipolar, ticks, dynamic_cast<AudioParameterChoice *>(&param) != nullptr, seed);
     if (legend.isNotEmpty())
         drawLegend(g, legend, r.removeFromBottom(13.0f), 10.5f);
@@ -172,7 +174,7 @@ Switch::Switch(APVTS &s, const String &id, const String &leg, SW st, Touch *t)
 
 void Switch::paint(Graphics &g)
 {
-    snap.paint(*this, g, String(on() ? 1 : 0) + (down ? "d" : "u"), [this](Graphics &ig) { paintFace(ig); });
+    snap.paint(*this, g, String(on() ? 1 : 0) + (down ? "d" : "u") + String(finish()), [this](Graphics &ig) { paintFace(ig); });
 }
 
 void Switch::paintFace(Graphics &g)
