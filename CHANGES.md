@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- No more hang when closing FL Studio with the plugin loaded: no settings object is left over for the moment the host unloads it
+- Section zoom by clicking a section's name is now off by default (switch it on with the ? button), as in the other plugins
 
 ## 1.11.1
 - The names on the panel are now printed on it: screen-print ink under the panel's wear, no longer floating over it
