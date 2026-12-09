@@ -44,6 +44,7 @@ struct CasePart {
     juce::Rectangle<float> r;            /* where it sits (page units) */
     bool knob;                           /* a knob: a neon block under it, a round shadow */
     float R;                             /* (a knob's radius) */
+    juce::Rectangle<float> all;          /* the whole control with its legend */
 };
 void drawClearInside(juce::Graphics &, const std::vector<CasePart> &parts, const std::vector<juce::Rectangle<float>> &print);
 /* the plastic itself, pixel by pixel over what is beneath: coloured, a little hazy, deeper at its rim, the rim lit */

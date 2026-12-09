@@ -1975,7 +1975,7 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
        screw bosses in the corners, a coiled cord or two through the case */
     auto blocked = [&](Rectangle<float> b) {
         for (auto &p : parts)
-            if (p.r.expanded(p.knob ? p.R * 0.35f + 6.0f : 14.0f).intersects(b))
+            if (p.r.expanded(p.knob ? p.R * 0.35f + 6.0f : 14.0f).intersects(b) || p.all.expanded(4.0f).intersects(b))
                 return true;
         for (auto &t : print)
             if (t.expanded(3.0f).intersects(b))

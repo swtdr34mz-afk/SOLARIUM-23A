@@ -59,9 +59,9 @@ std::vector<CasePart> Page::parts() const
         auto b = c->getBounds().toFloat();
         if (auto *k = dynamic_cast<Knob *>(c); k != nullptr && !k->fader) {
             auto ka = k->knobArea().translated(b.getX(), b.getY());
-            v.push_back({ka, true, jmin(ka.getWidth(), ka.getHeight()) * 0.5f * (k->ticks ? 0.72f : 0.84f)});
+            v.push_back({ka, true, jmin(ka.getWidth(), ka.getHeight()) * 0.5f * (k->ticks ? 0.72f : 0.84f), b});
         } else if (b.getWidth() < 400.0f && b.getHeight() < 300.0f)
-            v.push_back({b, false, 0.0f});
+            v.push_back({b, false, 0.0f, b});
     }
     return v;
 }
