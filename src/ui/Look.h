@@ -45,7 +45,7 @@ struct CasePart {
     bool knob;                           /* a knob: a neon block under it, a round shadow */
     float R;                             /* (a knob's radius) */
 };
-void drawClearInside(juce::Graphics &, const std::vector<CasePart> &parts);
+void drawClearInside(juce::Graphics &, const std::vector<CasePart> &parts, const std::vector<juce::Rectangle<float>> &print);
 /* the plastic itself, pixel by pixel over what is beneath: coloured, a little hazy, deeper at its rim, the rim lit */
 void clearPlastic(juce::Image &img, const juce::AffineTransform &pageToImage);
 void drawClearWear(juce::Graphics &, juce::Rectangle<float> r, float px);

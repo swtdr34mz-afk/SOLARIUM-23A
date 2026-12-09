@@ -1784,14 +1784,121 @@ void drawClearFloor(Graphics &g, Rectangle<float> r)
     }
 }
 
-void drawClearInside(Graphics &g, const std::vector<CasePart> &parts)
+namespace
+{
+/* a coiled cord (a phone's): loops along a smooth path, the near half of each loop lit, the far half in shade */
+void coilCord(Graphics &g, const std::vector<Point<float>> &pts, Colour c, float A = 3.6f, float pitch = 4.2f)
+{
+    Path spine;
+    spine.startNewSubPath(pts[0]);
+    for (size_t i = 1; i + 1 < pts.size(); i++)
+        spine.quadraticTo(pts[i], (pts[i] + pts[i + 1]) * 0.5f);
+    spine.lineTo(pts.back());
+    const float len = spine.getLength();
+    if (len < 4.0f)
+        return;
+    {                                    /* its shadow on the floor */
+        Graphics::ScopedSaveState s(g);
+        g.setColour(Colours::black.withAlpha(0.16f));
+        g.strokePath(spine, PathStrokeType(A * 2.4f, PathStrokeType::curved, PathStrokeType::rounded), AffineTransform::translation(2.5f, 3.0f));
+    }
+    auto at = [&](float sx, bool front, float &shade) {
+        auto c0 = spine.getPointAlongPath(sx), c1 = spine.getPointAlongPath(jmin(len, sx + 0.5f));
+        auto t = c1 - c0;
+        const float tl = jmax(1e-4f, t.getDistanceFromOrigin());
+        t /= tl;
+        const Point<float> n(-t.y, t.x);
+        const float ph = sx / pitch * MathConstants<float>::twoPi;
+        shade = std::cos(ph);
+        (void)front;
+        return c0 + n * (std::sin(ph) * A) + t * (std::cos(ph) * A * 0.55f);
+    };
+    for (int pass = 0; pass < 2; pass++)  /* the far halves first, then the near ones over them */
+        for (float sx = 0.0f; sx < len - 0.3f; sx += 0.3f) {
+            float s0, s1;
+            auto p0 = at(sx, pass == 1, s0), p1 = at(sx + 0.3f, pass == 1, s1);
+            const bool near = s0 > 0.0f;
+            if (near != (pass == 1))
+                continue;
+            const float l = near ? 0.75f + 0.35f * s0 : 0.45f + 0.2f * (1.0f + s0);
+            g.setColour(c.withMultipliedBrightness(l));
+            g.drawLine(p0.x, p0.y, p1.x, p1.y, 1.7f);
+            if (near && s0 > 0.75f) {
+                g.setColour(Colours::white.withAlpha(0.35f));
+                g.drawLine(p0.x - 0.3f, p0.y - 0.3f, p1.x - 0.3f, p1.y - 0.3f, 0.5f);
+            }
+        }
+}
+
+/* a small board: a moulded purple or green card, gold pads, a chip, a few parts, its print */
+void miniBoard(Graphics &g, Rectangle<float> b, Random &rnd)
+{
+    const Colour bc = rnd.nextBool() ? Colour(0xff6a3fc4) : Colour(0xff2f8a56);
+    Path pb;
+    pb.addRoundedRectangle(b, 3.0f);
+    DropShadow(Colours::black.withAlpha(0.3f), 3, {1, 2}).drawForPath(g, pb);
+    g.setGradientFill(ColourGradient(bc.brighter(0.15f), b.getX(), b.getY(), bc.darker(0.2f), b.getRight(), b.getBottom(), false));
+    g.fillPath(pb);
+    g.setColour(bc.brighter(0.5f).withAlpha(0.5f));
+    for (int i = 0; i < 6; i++) {        /* traces */
+        float y = b.getY() + 5.0f + rnd.nextFloat() * (b.getHeight() - 10.0f);
+        g.drawLine(b.getX() + 3.0f, y, b.getX() + b.getWidth() * (0.3f + 0.6f * rnd.nextFloat()), y, 0.6f);
+    }
+    auto chip = Rectangle<float>(b.getWidth() * 0.34f, b.getHeight() * 0.5f).withCentre(b.getCentre().translated(-b.getWidth() * 0.12f, 0.0f));
+    g.setColour(Colour(0xffd9c27a));
+    for (int i = 0; i < 5; i++) {
+        float x = chip.getX() + 2.0f + (chip.getWidth() - 4.0f) * (float)i / 4.0f;
+        g.fillRect(x - 0.6f, chip.getY() - 1.8f, 1.2f, 1.8f);
+        g.fillRect(x - 0.6f, chip.getBottom(), 1.2f, 1.8f);
+    }
+    g.setColour(Colour(0xff17171a));
+    g.fillRoundedRectangle(chip, 1.0f);
+    g.setColour(Colours::white.withAlpha(0.25f));
+    g.drawLine(chip.getX() + 1.0f, chip.getY() + 0.6f, chip.getRight() - 1.0f, chip.getY() + 0.6f, 0.6f);
+    g.setColour(Colours::white.withAlpha(0.5f));
+    g.setFont(font(Face::mono, chip.getHeight() * 0.32f));
+    g.drawText("SW23", chip, Justification::centred, false);
+    for (int i = 0; i < 3; i++) {        /* resistors and a yellow cap */
+        auto r = Rectangle<float>(7.0f, 2.6f).withCentre({chip.getRight() + 9.0f, b.getY() + b.getHeight() * (0.25f + 0.25f * (float)i)});
+        g.setColour(i == 2 ? Colour(0xffffd31f) : Colour(0xffd7c39a));
+        g.fillRoundedRectangle(i == 2 ? r.withSizeKeepingCentre(5.0f, 5.0f) : r, 1.2f);
+        if (i < 2) {
+            g.setColour(Colour(0xffb03020));
+            g.fillRect(r.getX() + 2.0f, r.getY(), 0.8f, r.getHeight());
+            g.setColour(Colour(0xff30302a));
+            g.fillRect(r.getX() + 3.6f, r.getY(), 0.8f, r.getHeight());
+        }
+    }
+    g.setColour(Colour(0xffd9c27a));     /* the corner holes */
+    for (auto q : {b.getTopLeft().translated(3.5f, 3.5f), b.getBottomRight().translated(-3.5f, -3.5f)})
+        g.drawEllipse(Rectangle<float>(3.4f, 3.4f).withCentre(q), 0.9f);
+}
+
+/* the phone's bell: a domed neon cup, a chrome nut on top */
+void bellCup(Graphics &g, Point<float> c, float R, Colour col)
+{
+    softShadow(g, c, R * 0.9f, R * 1.3f, 0.35f, {R * 0.12f, R * 0.16f});
+    ColourGradient cg(col.brighter(0.45f), c.x - R * 0.35f, c.y - R * 0.45f, col.darker(0.35f), c.x + R, c.y + R, true);
+    g.setGradientFill(cg);
+    g.fillEllipse(Rectangle<float>(R * 2.0f, R * 2.0f).withCentre(c));
+    g.setColour(col.darker(0.4f).withAlpha(0.6f));
+    g.drawEllipse(Rectangle<float>(R * 1.86f, R * 1.86f).withCentre(c), R * 0.06f);
+    g.setColour(Colours::white.withAlpha(0.45f));
+    g.fillEllipse(Rectangle<float>(R * 0.5f, R * 0.3f).withCentre(c.translated(-R * 0.38f, -R * 0.48f)));
+    const float n = R * 0.2f;
+    g.setGradientFill(ColourGradient(Colour(0xfff0f0f0), c.x - n, c.y - n, Colour(0xff6a6a6e), c.x + n, c.y + n, false));
+    g.fillEllipse(Rectangle<float>(n * 2.0f, n * 2.0f).withCentre(c));
+}
+} // namespace
+
+void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std::vector<Rectangle<float>> &print)
 {
     Random rnd(1999);
     /* thin wires from block to block, sagging a little, in the colours of a phone's insides */
     const Colour wires[] = {Colour(0xffe23b3b), Colour(0xfff4f4ee), Colour(0xffffd31f), Colour(0xff1cc8d4)};
     for (size_t i = 0; i + 1 < parts.size(); i++) {
         auto &a = parts[i], &b = parts[i + 1];
-        if (!a.knob || !b.knob || a.r.getCentre().getDistanceFrom(b.r.getCentre()) > 150.0f || rnd.nextFloat() < 0.45f)
+        if (!a.knob || !b.knob || a.r.getCentre().getDistanceFrom(b.r.getCentre()) > 190.0f || rnd.nextFloat() < 0.3f)
             continue;
         if (caseGroup(a.r.getCentre()) != caseGroup(b.r.getCentre()))
             continue;
@@ -1862,6 +1969,90 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts)
             pr.addRoundedRectangle(p.r.reduced(2.0f).translated(6.0f, 5.0f), 4.0f);
             DropShadow(Colours::black.withAlpha(0.13f), 8, {}).drawForPath(g, pr);
         }
+    }
+
+    /* things to look at, in the free places only, never under the print: a little board here, the bell there,
+       screw bosses in the corners, a coiled cord or two through the case */
+    auto blocked = [&](Rectangle<float> b) {
+        for (auto &p : parts)
+            if (p.r.expanded(p.knob ? p.R * 0.35f + 4.0f : 4.0f).intersects(b))
+                return true;
+        for (auto &t : print)
+            if (t.expanded(3.0f).intersects(b))
+                return true;
+        return false;
+    };
+    std::vector<Rectangle<float>> placed;
+    int bells = 0;
+    for (size_t si = 0; si < caseSecs.size(); si++) {
+        const auto sr = caseSecs[si].first.reduced(10.0f);
+        Random rs((int64)(si * 131 + 7));
+        /* screw bosses: a clear ring moulded into the case, a screw in it */
+        for (auto q : {sr.getTopRight(), sr.getBottomLeft(), sr.getBottomRight()}) {
+            auto b = Rectangle<float>(16.0f, 16.0f).withCentre(q.translated(q.x > sr.getCentreX() ? -4.0f : 4.0f, q.y > sr.getCentreY() ? -4.0f : 4.0f));
+            if (blocked(b))
+                continue;
+            g.setColour(Colours::white.withAlpha(0.35f));
+            g.drawEllipse(b.reduced(1.0f), 2.2f);
+            g.setColour(Colours::black.withAlpha(0.12f));
+            g.drawEllipse(b.reduced(1.0f).translated(0.8f, 0.8f), 1.0f);
+            const float sr2 = 3.4f;
+            auto c = b.getCentre();
+            g.setGradientFill(ColourGradient(Colour(0xffeeeeee), c.x - sr2, c.y - sr2, Colour(0xff6d6d70), c.x + sr2, c.y + sr2, false));
+            g.fillEllipse(Rectangle<float>(sr2 * 2.0f, sr2 * 2.0f).withCentre(c));
+            g.setColour(Colours::black.withAlpha(0.5f));
+            g.drawLine(c.x - 2.0f, c.y, c.x + 2.0f, c.y, 0.9f);
+            g.drawLine(c.x, c.y - 2.0f, c.x, c.y + 2.0f, 0.9f);
+            placed.push_back(b);
+        }
+        /* one thing in a free place of the section */
+        bool done = false;
+        for (int tries = 0; tries < 400 && !done; tries++) {
+            const bool bell = bells < 2 && rs.nextFloat() < 0.35f;
+            const float w = bell ? 46.0f : 58.0f, h = bell ? 46.0f : 36.0f;
+            if (sr.getWidth() < w || sr.getHeight() < h)
+                break;
+            auto b = Rectangle<float>(w, h).withPosition(sr.getX() + rs.nextFloat() * (sr.getWidth() - w), sr.getY() + rs.nextFloat() * (sr.getHeight() - h));
+            if (blocked(b))
+                continue;
+            bool clash = false;
+            for (auto &p : placed)
+                clash |= p.intersects(b);
+            if (clash)
+                continue;
+            if (bell) {
+                bellCup(g, b.getCentre(), w * 0.45f, rs.nextBool() ? Colour(0xffff4f9a) : Colour(0xffffd31f));
+                bells++;
+            } else
+                miniBoard(g, b, rs);
+            placed.push_back(b);
+            done = true;
+        }
+    }
+    /* coiled cords: through the clear gaps between the sections, dipping under them here and there */
+    if (!caseSecs.empty()) {
+        Rectangle<float> all = caseSecs[0].first;
+        for (auto &s2 : caseSecs)
+            all = all.getUnion(s2.first);
+        const Colour cords[] = {Colour(0xff1cc8d4), Colour(0xffff4f9a), Colour(0xffffd31f)};
+        int ci = 0;
+        /* a gap: a line between two sections lying side by side or one above the other */
+        for (size_t i = 0; i < caseSecs.size() && ci < 3; i++)
+            for (size_t j = 0; j < caseSecs.size() && ci < 3; j++) {
+                auto a = caseSecs[i].first, b = caseSecs[j].first;
+                if (b.getY() > a.getBottom() && b.getY() - a.getBottom() < 14.0f && a.getWidth() > 250.0f && b.getWidth() > 250.0f
+                    && std::fabs(a.getX() - b.getX()) < 20.0f && ci == 0) {   /* a long horizontal gap */
+                    const float y = (a.getBottom() + b.getY()) * 0.5f;
+                    coilCord(g, {{a.getX() - 6.0f, y + 6.0f}, {a.getX() + a.getWidth() * 0.3f, y - 3.0f}, {a.getX() + a.getWidth() * 0.6f, y + 4.0f}, {a.getRight() + 8.0f, y}}, cords[ci]);
+                    ci++;
+                }
+                if (b.getX() > a.getRight() && b.getX() - a.getRight() < 14.0f && a.getHeight() > 250.0f && std::fabs(a.getY() - b.getY()) < 20.0f
+                    && ci >= 1 && ci < 3 && rnd.nextFloat() < 0.5f) {   /* a vertical one */
+                    const float x = (a.getRight() + b.getX()) * 0.5f;
+                    coilCord(g, {{x + 4.0f, a.getY() - 4.0f}, {x - 3.0f, a.getY() + a.getHeight() * 0.4f}, {x + 3.0f, a.getY() + a.getHeight() * 0.75f}, {x, a.getBottom() + 6.0f}}, cords[ci]);
+                    ci++;
+                }
+            }
     }
 }
 

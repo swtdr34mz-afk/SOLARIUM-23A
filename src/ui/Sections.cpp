@@ -24,7 +24,13 @@ void Page::render(Image &img, const AffineTransform &t, float tileScale, Point<i
             Graphics cg(img);
             cg.addTransform(t);
             drawClearFloor(cg, getLocalBounds().toFloat());
-            drawClearInside(cg, parts());
+            std::vector<Rectangle<float>> print;   /* (the print: nothing inside sits right under it) */
+            for (auto &tx : texts)
+                print.push_back(tx.r);
+            for (auto &sr : sections)
+                if (sr.title.isNotEmpty())
+                    print.push_back(sectionTab(sr.r, sr.title));
+            drawClearInside(cg, parts(), print);
         }
         clearPlastic(img, t);
         Graphics cg(img);
