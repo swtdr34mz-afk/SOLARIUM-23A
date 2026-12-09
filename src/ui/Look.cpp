@@ -2159,7 +2159,7 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
     /* the LEDs: each on a little board of its own, in the free place nearest the middle of its section */
     leds.clear();
     const std::pair<const char *, std::pair<uint32, int>> want[] = {
-        {"DRONE 2", {0xffff2a20u, 0}}, {"5 STEP", {0xffffd21au, 1}}, {"DUAL", {0xff30f0ffu, 2}}, {"ORBIT", {0xff40ff5au, 3}}};
+        {"DRONE 2", {0xffff2a20u, 0}}, {"5 STEP", {0xffffd21au, 1}}, {"DUAL", {0xff30f0ffu, 2}}, {"VCO B", {0xff40ff5au, 3}}};
     for (auto &w : want)
         for (auto &cs : caseSecs) {
             if (!cs.title.startsWith(w.first))
