@@ -441,6 +441,8 @@ struct Alu {
 };
 Alu aluOf(KS s)
 {
+    if (clearCase())                     /* CLEAR: bright spun silver, a dark line */
+        return {s == KS::blue ? Colour(0xffb8bcc2) : s == KS::black || s == KS::light ? Colour(0xff7c8088) : Colour(0xff9ca0a8), Colour(0xff121318), 1.0f};
     switch (s) {
     case KS::black: return {Colour(0xff1d1e20), Colour(0xfff0a640), 0.0f};    /* graphite, amber line */
     case KS::slate: return {Colour(0xff26292c), Colour(0xfff0a640), 0.0f};    /* anthracite */
@@ -1031,6 +1033,10 @@ void drawKnob(Graphics &g, Rectangle<float> r, float pos, KS style, bool bipolar
     if (ticks)
         knobScale(g, c, d, a0, a1, bipolar, rnd);
     if (clearCase() && !choice) {
+        aluCap(g, c, d * 0.5f * (ticks ? 0.72f : 0.84f) * (style == KS::light ? 0.9f : 1.0f), ang, style, rnd);
+        return;
+    }
+    if (false) {
         const Colour grey = style == KS::blue ? Colour(0xffe4e8ec) : style == KS::slate ? Colour(0xff9a9ea6) : style == KS::red ? Colour(0xff7a7e86)
                          : Colour(0xff45484f);
         plasticCap(g, c, d * 0.5f * (ticks ? 0.72f : 0.84f) * (style == KS::light ? 0.92f : 1.0f), ang, grey, rnd);
@@ -2038,6 +2044,20 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
             bellCup(g, {s.getX() + 30.0f + rs.nextFloat() * (s.getWidth() - 60.0f), s.getY() + 30.0f + rs.nextFloat() * (s.getHeight() - 60.0f)}, 20.0f,
                     rs.nextBool() ? Colour(0xffff4f9a) : Colour(0xffffd31f));
     }
+    /* lamps inside: their light spreads through the cloudy plastic and glows */
+    for (size_t si = 0; si < caseSecs.size(); si++) {
+        const auto s = caseSecs[si].r.reduced(20.0f);
+        Random rl((int64)(si * 31 + 5));
+        for (int i = 0; i < (s.getWidth() * s.getHeight() > 50000.0f ? 2 : 1); i++) {
+            Point<float> c(s.getX() + rl.nextFloat() * s.getWidth(), s.getY() + rl.nextFloat() * s.getHeight());
+            const float R = 45.0f + rl.nextFloat() * 50.0f;
+            ColourGradient lg(Colour(0xfffff4d8), c.x, c.y, Colour(0x00fff0c8), c.x + R, c.y, true);
+            lg.addColour(0.15, Colour(0xfffff0c0).withAlpha(0.9f));
+            lg.addColour(0.45, Colour(0xffffe0a0).withAlpha(0.35f));
+            g.setGradientFill(lg);
+            g.fillEllipse(Rectangle<float>(R * 2.0f, R * 2.0f).withCentre(c));
+        }
+    }
     /* under the long keyboard: the contact strip, a gold pad pair under every key */
     for (auto &p : parts)
         if (!p.knob && p.all.getWidth() > 400.0f) {
@@ -2340,7 +2360,7 @@ void drawClearFrame(Graphics &g, Rectangle<float> r)
     {
         Graphics::ScopedSaveState st(g);
         g.reduceClipRegion(frame);
-        g.setGradientFill(ColourGradient(Colour(0xff4a4c52), r.getX(), r.getY(), Colour(0xff1b1c20), r.getRight(), r.getBottom(), false));
+        g.setGradientFill(ColourGradient(Colour(0xff6c7078), r.getX(), r.getY(), Colour(0xff2a2c32), r.getRight(), r.getBottom(), false));
         g.fillRect(r);
         Random rnd(77);
         for (int i = 0; i < (int)(r.getHeight() * 2.5f); i++) {   /* brushed */
@@ -2348,9 +2368,28 @@ void drawClearFrame(Graphics &g, Rectangle<float> r)
             g.setColour((rnd.nextBool() ? Colours::white : Colours::black).withAlpha(0.03f + 0.04f * rnd.nextFloat()));
             g.fillRect(x - 200.0f, y, 200.0f + rnd.nextFloat() * 500.0f, 0.6f);
         }
-        ColourGradient lamp(Colours::white.withAlpha(0.10f), r.getX() + r.getWidth() * 0.2f, r.getY(), Colours::white.withAlpha(0.0f), r.getX() + r.getWidth() * 0.7f, r.getY() + r.getHeight() * 0.6f, true);
+        ColourGradient lamp(Colours::white.withAlpha(0.16f), r.getX() + r.getWidth() * 0.2f, r.getY(), Colours::white.withAlpha(0.0f), r.getX() + r.getWidth() * 0.7f, r.getY() + r.getHeight() * 0.6f, true);
         g.setGradientFill(lamp);
         g.fillRect(r);
+        /* polished strips along the top and the bottom: the lamp mirrored in them, a bright streak and its falloff */
+        float lowest = r.getY(), highest = r.getBottom();
+        for (auto &s : caseSecs)
+            lowest = jmax(lowest, s.r.getBottom()), highest = jmin(highest, s.r.getY());
+        for (auto band : {Rectangle<float>(r.getX(), lowest + 3.0f, r.getWidth(), r.getBottom() - lowest - 3.0f),
+                          Rectangle<float>(r.getX(), r.getY(), r.getWidth(), highest - 3.0f)}) {
+            if (band.getHeight() < 4.0f)
+                continue;
+            g.setGradientFill(ColourGradient(Colour(0xffa8adb6), band.getX(), band.getY(), Colour(0xff3a3d44), band.getX(), band.getBottom(), false));
+            g.fillRect(band);
+            ColourGradient st(Colours::white.withAlpha(0.55f), band.getX() + band.getWidth() * 0.28f, band.getCentreY(), Colours::white.withAlpha(0.0f), band.getX() + band.getWidth() * 0.62f, band.getCentreY(), true);
+            g.setGradientFill(st);
+            g.fillRect(band.withHeight(band.getHeight() * 0.45f).translated(0.0f, band.getHeight() * 0.12f));
+            for (int i = 0; i < (int)(band.getHeight() * 3.0f); i++) {
+                float y = band.getY() + rnd.nextFloat() * band.getHeight();
+                g.setColour((rnd.nextBool() ? Colours::white : Colours::black).withAlpha(0.04f + 0.05f * rnd.nextFloat()));
+                g.fillRect(band.getX(), y, band.getWidth(), 0.5f);
+            }
+        }
     }
     for (auto &s : caseSecs) {
         auto o = s.r;
