@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] New look: CLEAR - a see-through case in the spirit of late-90s translucent gadgets: every section a piece of coloured clear plastic (drones grape, modulation ice blue, sound aqua), neon parts and wires inside, neon plastic knobs
+- The old black panel stays as RELIC in the finish menu
 
 ## 1.10.0
  New: separate outputs - Drone 1-6, VCO A and VCO B each get a stereo output of their own (switch them on in the DAW). OUTS in the bottom strip: MIX keeps everything in the main output too, SPLIT plays a channel with its own output only there
