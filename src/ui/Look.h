@@ -41,6 +41,8 @@ struct InnerLed {
     juce::Point<float> c;
     juce::Colour col;
     int pattern;
+    juce::Rectangle<float> area;          /* (its light: the plastic it brightens, page units) */
+    juce::Image light;                    /* (that light, the controls on top cut out of it) */
 };
 const std::vector<InnerLed> &innerLeds();
 float innerLedLevel(int pattern, double seconds);

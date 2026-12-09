@@ -992,7 +992,7 @@ void plasticCap(Graphics &g, Point<float> c, float R, float ang, Colour col, Ran
             if (dn < 0.006f + grime * 0.006f)   /* dust on the top */
                 return {0.55f, 0.55f, 0.52f, 0.0f, 0.9f, 0.05f};
             const float th = std::exp(-((u - tx) * (u - tx) + (v - ty) * (v - ty)) / 0.10f);   /* a thumb's polish */
-            return {cr, cg, cb, 0.0f, 0.42f - 0.14f * th, 0.55f + 0.25f * th};   /* satin plastic: a soft sheen */
+            return {cr, cg, cb, 0.0f, 0.20f - 0.08f * th, 1.0f + 0.3f * th};   /* glossy moulded plastic: the lamp in it */
         }
         if (r > rS) {                    /* grime settled between the ribs */
             const float th = std::atan2(v, u);
@@ -1001,7 +1001,7 @@ void plasticCap(Graphics &g, Point<float> c, float R, float ang, Colour col, Ran
             if (rib < 0.25f && n < grime * 0.6f)
                 return {cr * 0.45f, cg * 0.45f, cb * 0.45f, 0.0f, 0.6f, 0.2f};
         }
-        return {cr * 0.92f, cg * 0.92f, cb * 0.92f, 0.0f, 0.48f, 0.45f};
+        return {0.42f + cr * 0.6f, 0.43f + cg * 0.6f, 0.45f + cb * 0.6f, 1.0f, 0.30f, 0.9f};   /* the fluting: a silvery, metallic shimmer */
     };
     auto cover = [&](float u, float v) { return jlimit(0.0f, 1.0f, (1.0f - std::sqrt(u * u + v * v)) * (float)px + 0.5f); };
     softShadow(g, c, R * 0.95f, R * 1.22f, 0.40f, {R * 0.06f, R * 0.09f});   /* (it stands on the plastic: a short shadow) */
@@ -1037,7 +1037,7 @@ void drawKnob(Graphics &g, Rectangle<float> r, float pos, KS style, bool bipolar
         knobScale(g, c, d, a0, a1, bipolar, rnd);
     if (clearCase() && !choice) {
         /* the cheap black moulded knobs of an old bass machine: fluted cone, flat top, a white line, a satin sheen */
-        const Colour k = style == KS::light ? Colour(0xff34363a) : style == KS::blue ? Colour(0xff2c2d31) : Colour(0xff25262a);
+        const Colour k = style == KS::light ? Colour(0xff4a4c52) : style == KS::blue ? Colour(0xff505359) : Colour(0xff3c3e44);
         plasticCap(g, c, d * 0.5f * (ticks ? 0.72f : 0.84f) * (style == KS::light ? 0.9f : 1.0f), ang, k, rnd);
         return;
     }
@@ -1753,6 +1753,7 @@ struct CaseSec {
 };
 std::vector<CaseSec> caseSecs;
 std::vector<InnerLed> leds;
+std::vector<CasePart> caseParts;   /* (the controls on top: no LED light falls on them) */
 int slotOf(const String &t)
 {
     static const std::pair<const char *, int> map[] = {
@@ -2054,22 +2055,17 @@ float innerLedLevel(int pattern, double t)
 
 void drawInnerGlow(Graphics &g, const InnerLed &l, float lv)
 {
-    if (lv <= 0.01f)
+    if (lv <= 0.01f || !l.light.isValid())
         return;
-    const auto c = l.c;
-    auto blob = [&](float R, Colour a, float alpha) {
-        ColourGradient cg(a.withAlpha(alpha), c.x, c.y, a.withAlpha(0.0f), c.x + R, c.y, true);
-        cg.addColour(0.35, a.withAlpha(alpha * 0.45f));
-        g.setGradientFill(cg);
-        g.fillEllipse(Rectangle<float>(R * 2.0f, R * 2.0f).withCentre(c));
-    };
-    blob(130.0f, l.col, 0.55f * lv);                       /* the plastic lit round it */
-    blob(44.0f, l.col.brighter(0.5f), 0.9f * lv);          /* the haze round the LED */
-    blob(14.0f, l.col.interpolatedWith(Colours::white, 0.7f), jmin(1.0f, lv * 1.4f));   /* the LED itself, through the cloud */
+    Graphics::ScopedSaveState st(g);
+    g.setOpacity(jlimit(0.0f, 1.0f, lv));
+    g.setImageResamplingQuality(Graphics::highResamplingQuality);
+    g.drawImage(l.light, l.area);
 }
 
 void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std::vector<Rectangle<float>> &print)
 {
+    caseParts = parts;
     Random rnd(1999);
     const Colour neon[] = {Colour(0xffffd31f), Colour(0xffff4f9a), Colour(0xff1cc8d4), Colour(0xff9a5cff), Colour(0xff7dff5a), Colour(0xfff4f4ee)};
     /* in each section: a board or two, a bracket, a few wires - placed anywhere: the cloudy plastic keeps them a guess */
@@ -2195,7 +2191,7 @@ void drawClearInside(Graphics &g, const std::vector<CasePart> &parts, const std:
             g.fillEllipse(Rectangle<float>(8.0f, 8.0f).withCentre(best));   /* the 5 mm dome */
             g.setColour(Colours::white.withAlpha(0.6f));
             g.fillEllipse(Rectangle<float>(2.4f, 1.8f).withCentre(best.translated(-1.6f, -1.8f)));
-            leds.push_back({best, lc, w.second.second});
+            leds.push_back({best, lc, w.second.second, {}, {}});
             break;
         }
     /* the controls on top throw their shadows through the plastic, down onto all this */
@@ -2297,6 +2293,53 @@ void clearPlastic(Image &img, const AffineTransform &t)
         th.emplace_back(rows, H * k / cores, H * (k + 1) / cores);
     for (auto &tt : th)
         tt.join();
+    /* each LED's light, as the cloudy plastic shows it: a hot, almost white point where the LED sits, its colour
+       round it falling off fast, a wide faint haze scattered in the plastic - brightest where the plastic is thin,
+       stopped by the frame, and none on the controls standing on top */
+    for (auto &l : leds) {
+        const CaseSec *home = nullptr;
+        for (auto &s2 : caseSecs)
+            if (s2.r.contains(l.c))
+                home = &s2;
+        if (home == nullptr)
+            continue;
+        const float Rl = 75.0f, ppu = 2.0f;
+        l.area = Rectangle<float>(Rl * 2.0f, Rl * 2.0f).withCentre(l.c);
+        const int n = (int)(Rl * 2.0f * ppu);
+        Image li(Image::ARGB, n, n, true);
+        Image::BitmapData ld(li, Image::BitmapData::writeOnly);
+        const Colour tint = TINT[home->slot];
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++) {
+                const float u = l.area.getX() + ((float)x + 0.5f) / ppu, v = l.area.getY() + ((float)y + 0.5f) / ppu;
+                if (!home->r.reduced(3.0f).contains(u, v))
+                    continue;
+                bool covered = false;
+                for (auto &p : caseParts) {
+                    if (p.knob) {
+                        covered |= p.r.getCentre().getDistanceFrom({u, v}) < p.R * 1.02f;
+                    } else
+                        covered |= p.r.contains(u, v);
+                    if (covered)
+                        break;
+                }
+                if (covered)
+                    continue;
+                const float d = l.c.getDistanceFrom({u, v});
+                const float cloud = 0.55f + 0.45f * vnoise(u / 14.0f, v / 14.0f) + 0.25f * vnoise(u / 4.0f, v / 30.0f);
+                const float hot = 1.0f / (1.0f + std::pow(d / 3.2f, 2.0f));
+                const float spot = std::pow(1.0f / (1.0f + std::pow(d / 9.0f, 2.0f)), 1.3f);
+                const float haze = std::exp(-(d * d) / (2.0f * 30.0f * 30.0f)) * cloud;
+                const float a = jlimit(0.0f, 1.0f, hot * 0.9f + spot * 0.65f + haze * 0.30f);
+                if (a < 0.004f)
+                    continue;
+                /* the colour: white at the hot point, the LED's own close by, mixed into the plastic's further out */
+                const float w = jlimit(0.0f, 1.0f, hot * 1.4f);
+                const Colour mixc = l.col.interpolatedWith(tint.brighter(0.4f), jlimit(0.0f, 0.6f, d / 120.0f)).interpolatedWith(Colours::white, w * 0.8f);
+                ld.setPixelColour(x, y, mixc.withAlpha(a));
+            }
+        l.light = li;
+    }
 }
 
 /* a key of clear frosted plastic (an old phone's): the light comes through it, it glows from below when lit */
