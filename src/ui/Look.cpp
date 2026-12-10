@@ -1879,8 +1879,97 @@ Rectangle<float> textInk(const String &s, float size, float squeeze)
     return p.getBounds().transformedBy(AffineTransform::scale(squeeze, 1.0f));
 }
 
+/* CLEAR: the names as single plastic letters glued onto the case, one by one - each a hair turned and shifted,
+ * now and then one whose glue let go (slipped and tilted), a neon one among the whites, one broken off at the
+ * bottom, rarely one missing (only its glue mark left). Chosen from the name and its place, so it never changes. */
+static void drawPlasticLetters(Graphics &g, const String &s, Point<float> baseline, float size, float squeeze)
+{
+    GlyphArrangement ga;
+    ga.addLineOfText(font(Face::label, size), s, 0.0f, 0.0f);
+    Path all;
+    ga.createPath(all);
+    const auto ib = all.getBounds();
+    const auto place = AffineTransform::scale(squeeze, 1.0f).translated(baseline.x - ib.getCentreX() * squeeze, baseline.y);
+    uint32 h0 = (uint32)s.hashCode() ^ ((uint32)(baseline.x * 7.0f) * 2654435761u) ^ ((uint32)(baseline.y * 13.0f) * 40503u);
+    auto rnd = [&h0](int i, int k) {
+        uint32 x = h0 ^ ((uint32)i * 374761393u) ^ ((uint32)k * 668265263u);
+        x = (x ^ (x >> 13)) * 1274126177u;
+        return (float)((x ^ (x >> 16)) & 0xffffff) / 16777216.0f;
+    };
+    const int letters = s.retainCharacters("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789").length();
+    const float d = jmax(0.8f, size * 0.075f);   /* the plastic's thickness */
+    g.setOpacity(1.0f);
+    for (int i = 0; i < ga.getNumGlyphs(); i++) {
+        const auto &gl = ga.getGlyph(i);
+        if (gl.isWhitespace())
+            continue;
+        Path p;
+        gl.createPath(p);
+        if (p.isEmpty())
+            continue;
+        p.applyTransform(place);
+        const auto b = p.getBounds();
+        /* every letter set by hand: a little turned and shifted */
+        float ang = (rnd(i, 1) - 0.5f) * 0.07f, dx = (rnd(i, 2) - 0.5f) * 0.6f, dy = (rnd(i, 3) - 0.5f) * 0.6f;
+        Point<float> pivot = b.getCentre();
+        const float fate = rnd(i, 4);
+        const bool longWord = letters >= 5 && i > 0;   /* (a short name keeps all its letters) */
+        if (fate < 0.025f) {                 /* its glue let go: it hangs from one corner and slid down a little */
+            const bool left = rnd(i, 5) < 0.5f;
+            pivot = left ? b.getTopLeft() : b.getTopRight();
+            ang = (left ? 1.0f : -1.0f) * (0.12f + 0.14f * rnd(i, 6));
+            dy = 0.6f + 1.2f * rnd(i, 7);
+        }
+        p.applyTransform(AffineTransform::rotation(ang, pivot.x, pivot.y).translated(dx, dy));
+        const auto lb = p.getBounds();
+        if (longWord && fate > 0.996f) {      /* gone: only the glue it sat on, a dull shape on the plastic */
+            g.setColour(Colour(0xffd8d0b8).withAlpha(0.10f));
+            g.fillPath(p);
+            g.setColour(Colours::black.withAlpha(0.10f));
+            g.strokePath(p, PathStrokeType(0.5f));
+            continue;
+        }
+        /* its colour: whites of different batches, now and then a neon one */
+        const float c = rnd(i, 8);
+        Colour col = c < 0.009f ? Colour(0xffff3fa8) : c < 0.013f ? Colour(0xff4dffd2) : c < 0.016f ? Colour(0xffffe14a)
+                   : c < 0.4f ? Colour(0xfff4f1ea) : c < 0.7f ? Colour(0xffece9f2) : Colour(0xfffaf6e4);
+        Graphics::ScopedSaveState ss(g);
+        if (longWord && fate > 0.988f && fate <= 0.996f) {   /* broken off: the lower part gone, a rough edge */
+            const float cut = lb.getY() + lb.getHeight() * (0.5f + 0.18f * rnd(i, 9));
+            Path keep;
+            keep.startNewSubPath(lb.getX() - 4.0f, lb.getY() - 4.0f);
+            keep.lineTo(lb.getRight() + 4.0f, lb.getY() - 4.0f);
+            const int n = 6;
+            for (int k = 0; k <= n; k++)
+                keep.lineTo(lb.getRight() + 4.0f - (lb.getWidth() + 8.0f) * (float)k / (float)n, cut + (rnd(i, 20 + k) - 0.5f) * size * 0.16f);
+            keep.closeSubPath();
+            g.reduceClipRegion(keep);
+        }
+        /* its shadow on the case, its side (the plastic's thickness), its face with the lamp from the top left */
+        g.setColour(Colours::black.withAlpha(0.22f));
+        g.fillPath(p, AffineTransform::translation(d * 1.9f, d * 2.3f));
+        g.setColour(Colours::black.withAlpha(0.18f));
+        g.fillPath(p, AffineTransform::translation(d * 1.2f, d * 1.5f));
+        const Colour side = col.darker(0.75f).withMultipliedSaturation(0.9f);
+        for (float t = d; t > 0.05f; t -= 0.35f) {
+            g.setColour(side.interpolatedWith(col.darker(0.35f), 1.0f - t / d));
+            g.fillPath(p, AffineTransform::translation(t * 0.6f, t * 0.8f));
+        }
+        g.setGradientFill(ColourGradient(col.brighter(0.18f), lb.getX(), lb.getY(), col.darker(0.12f), lb.getRight(), lb.getBottom(), false));
+        g.fillPath(p);
+        g.setColour(Colours::white.withAlpha(0.35f));   /* the face's top-left edge catching the light */
+        g.strokePath(p, PathStrokeType(jmax(0.35f, d * 0.3f)), AffineTransform::translation(-0.15f, -0.2f));
+        g.setGradientFill(ColourGradient(col.brighter(0.18f), lb.getX(), lb.getY(), col.darker(0.12f), lb.getRight(), lb.getBottom(), false));
+        g.fillPath(p.createPathWithRoundedCorners(0.0f), AffineTransform::scale(1.0f).translated(0.12f, 0.16f));
+    }
+}
+
 void drawPrint(Graphics &g, const String &s, Point<float> baseline, float size, float squeeze)
 {
+    if (clearCase()) {
+        drawPlasticLetters(g, s, baseline, size, squeeze);
+        return;
+    }
     /* screen print: the ink laid on the surface, not a sharp overlay - a little uneven (thinner in places, the
      * odd pinhole), with only the faint dark rim of its edge. It is drawn under the panel's wear and light, so
      * scuffs, dust and the lamp's sheen pass over the letters as over the rest of the panel. */

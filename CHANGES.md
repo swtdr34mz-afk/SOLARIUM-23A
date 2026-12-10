@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- CLEAR: the names are now single plastic letters glued onto the case - a few slipped, one or two neon, one broken off
 
 ## 1.11.3
 - No more crash when closing the plugin or the host: the lit case's lamp pictures now go with the last window
