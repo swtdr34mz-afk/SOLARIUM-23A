@@ -1870,13 +1870,31 @@ inline float vnoise(float x, float y)   /* smooth value noise, 0..1 */
 }
 } // namespace
 
+/* CLEAR's letters: capitals, rounded and plump like moulded plastic (or alphabet pasta) - the face's outline
+ * thickened with round joins, a little smaller than the print so caps sit in the same space */
+static constexpr float PLASTIC_SIZE = 0.86f;
+static float plasticFat(float size) { return size * PLASTIC_SIZE * 0.055f; }
+static Font plasticFont(float size) { return font(Face::label, size * PLASTIC_SIZE).withExtraKerningFactor(0.11f); }   /* (each letter on its own: room between them) */
+static Path plump(const Path &p, float fat)
+{
+    Path out;
+    PathStrokeType(fat, PathStrokeType::curved, PathStrokeType::rounded).createStrokedPath(out, p);
+    out.addPath(p);
+    out.setUsingNonZeroWinding(true);
+    return out;
+}
+
 Rectangle<float> textInk(const String &s, float size, float squeeze)
 {
+    const bool plastic = clearCase();
     GlyphArrangement ga;
-    ga.addLineOfText(font(Face::label, size), s, 0.0f, 0.0f);
+    ga.addLineOfText(plastic ? plasticFont(size) : font(Face::label, size), plastic ? s.toUpperCase() : s, 0.0f, 0.0f);
     Path p;
     ga.createPath(p);
-    return p.getBounds().transformedBy(AffineTransform::scale(squeeze, 1.0f));
+    auto b = p.getBounds();
+    if (plastic)
+        b = b.expanded(plasticFat(size) * 0.5f + 0.4f);   /* (plus the hand-set wobble) */
+    return b.transformedBy(AffineTransform::scale(squeeze, 1.0f));
 }
 
 /* CLEAR: the names as single plastic letters glued onto the case, one by one - each a hair turned and shifted,
@@ -1884,12 +1902,15 @@ Rectangle<float> textInk(const String &s, float size, float squeeze)
  * bottom, rarely one missing (only its glue mark left). Chosen from the name and its place, so it never changes. */
 static void drawPlasticLetters(Graphics &g, const String &s, Point<float> baseline, float size, float squeeze)
 {
+    const String S = s.toUpperCase();
     GlyphArrangement ga;
-    ga.addLineOfText(font(Face::label, size), s, 0.0f, 0.0f);
+    ga.addLineOfText(plasticFont(size), S, 0.0f, 0.0f);
     Path all;
     ga.createPath(all);
     const auto ib = all.getBounds();
     const auto place = AffineTransform::scale(squeeze, 1.0f).translated(baseline.x - ib.getCentreX() * squeeze, baseline.y);
+    const float fat = plasticFat(size);
+    const Colour under = caseTint(inkSlot);   /* (the section's colour: a letter of the same colour would vanish) */
     uint32 h0 = (uint32)s.hashCode() ^ ((uint32)(baseline.x * 7.0f) * 2654435761u) ^ ((uint32)(baseline.y * 13.0f) * 40503u);
     auto rnd = [&h0](int i, int k) {
         uint32 x = h0 ^ ((uint32)i * 374761393u) ^ ((uint32)k * 668265263u);
@@ -1908,6 +1929,12 @@ static void drawPlasticLetters(Graphics &g, const String &s, Point<float> baseli
         if (p.isEmpty())
             continue;
         p.applyTransform(place);
+        {   /* a little bigger or smaller, as moulded letters come */
+            const auto c0 = p.getBounds().getCentre();
+            const float k = 1.0f + (rnd(i, 10) - 0.5f) * 0.07f;
+            p.applyTransform(AffineTransform::scale(k, k, c0.x, c0.y));
+        }
+        p = plump(p, fat);
         const auto b = p.getBounds();
         /* every letter set by hand: a little turned and shifted */
         float ang = (rnd(i, 1) - 0.5f) * 0.07f, dx = (rnd(i, 2) - 0.5f) * 0.6f, dy = (rnd(i, 3) - 0.5f) * 0.6f;
@@ -1929,10 +1956,24 @@ static void drawPlasticLetters(Graphics &g, const String &s, Point<float> baseli
             g.strokePath(p, PathStrokeType(0.5f));
             continue;
         }
-        /* its colour: whites of different batches, now and then a neon one */
-        const float c = rnd(i, 8);
-        Colour col = c < 0.009f ? Colour(0xffff3fa8) : c < 0.013f ? Colour(0xff4dffd2) : c < 0.016f ? Colour(0xffffe14a)
-                   : c < 0.4f ? Colour(0xfff4f1ea) : c < 0.7f ? Colour(0xffece9f2) : Colour(0xfffaf6e4);
+        /* its colour: a 90s box of letters - about half white or cream, the rest hot pink, turquoise, lemon,
+         * violet, orange and lime; never one that melts into its section's own colour */
+        static const Colour box[] = { Colour(0xffff3fa8), Colour(0xff2fe0d0), Colour(0xffffe14a), Colour(0xffa77bff),
+                                      Colour(0xffff8a2a), Colour(0xff9dff4a), Colour(0xffff5f6d), Colour(0xff5fb8ff) };
+        static const Colour whites[] = { Colour(0xfff4f1ea), Colour(0xffece9f2), Colour(0xfffaf3dc) };
+        Colour col = whites[(int)(rnd(i, 11) * 2.999f)];
+        if (rnd(i, 8) < 0.5f) {
+            const int k0 = (int)(rnd(i, 12) * 7.999f);
+            for (int k = 0; k < 8; k++) {
+                const Colour cand = box[(k0 + k) % 8];
+                float dh = std::abs(cand.getHue() - under.getHue());
+                dh = jmin(dh, 1.0f - dh);
+                if (dh > 0.16f || under.getSaturation() < 0.25f) {
+                    col = cand;
+                    break;
+                }
+            }
+        }
         Graphics::ScopedSaveState ss(g);
         if (longWord && fate > 0.988f && fate <= 0.996f) {   /* broken off: the lower part gone, a rough edge */
             const float cut = lb.getY() + lb.getHeight() * (0.5f + 0.18f * rnd(i, 9));
@@ -1946,9 +1987,9 @@ static void drawPlasticLetters(Graphics &g, const String &s, Point<float> baseli
             g.reduceClipRegion(keep);
         }
         /* its shadow on the case, its side (the plastic's thickness), its face with the lamp from the top left */
-        g.setColour(Colours::black.withAlpha(0.22f));
+        g.setColour(Colours::black.withAlpha(0.3f));
         g.fillPath(p, AffineTransform::translation(d * 1.9f, d * 2.3f));
-        g.setColour(Colours::black.withAlpha(0.18f));
+        g.setColour(Colours::black.withAlpha(0.25f));
         g.fillPath(p, AffineTransform::translation(d * 1.2f, d * 1.5f));
         const Colour side = col.darker(0.75f).withMultipliedSaturation(0.9f);
         for (float t = d; t > 0.05f; t -= 0.35f) {
@@ -1957,10 +1998,10 @@ static void drawPlasticLetters(Graphics &g, const String &s, Point<float> baseli
         }
         g.setGradientFill(ColourGradient(col.brighter(0.18f), lb.getX(), lb.getY(), col.darker(0.12f), lb.getRight(), lb.getBottom(), false));
         g.fillPath(p);
-        g.setColour(Colours::white.withAlpha(0.35f));   /* the face's top-left edge catching the light */
-        g.strokePath(p, PathStrokeType(jmax(0.35f, d * 0.3f)), AffineTransform::translation(-0.15f, -0.2f));
-        g.setGradientFill(ColourGradient(col.brighter(0.18f), lb.getX(), lb.getY(), col.darker(0.12f), lb.getRight(), lb.getBottom(), false));
-        g.fillPath(p.createPathWithRoundedCorners(0.0f), AffineTransform::scale(1.0f).translated(0.12f, 0.16f));
+        g.setColour(Colours::white.withAlpha(0.4f));   /* the rounded face's top-left edge catching the light */
+        g.strokePath(p, PathStrokeType(jmax(0.4f, d * 0.35f)), AffineTransform::translation(-0.15f, -0.2f));
+        g.setGradientFill(ColourGradient(col.brighter(0.2f), lb.getX(), lb.getY(), col.darker(0.15f), lb.getRight(), lb.getBottom(), false));
+        g.fillPath(p, AffineTransform::translation(0.14f, 0.18f));
     }
 }
 
