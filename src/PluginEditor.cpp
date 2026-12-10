@@ -70,6 +70,8 @@ struct SolarisEditor::Header : Component {
             ed.proc.setCurrentProgram((p + 1) % n);
         else if (save().expanded(4.0f).contains(e.position))
             ed.saveProgram();
+        else if (logo().contains(e.position))   /* (the name plate: the panel's finish, CLEAR or RELIC) */
+            ed.finishMenu();
         repaint();
     }
 };
