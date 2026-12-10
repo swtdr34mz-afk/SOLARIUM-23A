@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.11.5
 - Click the SOLARIUM-23A name plate to switch the panel's finish between CLEAR and RELIC again
 
 ## 1.11.4
