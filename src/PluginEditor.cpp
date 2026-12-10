@@ -4,6 +4,7 @@
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
+#include "SwtdWelcome.h"
 
 using namespace s23;
 using namespace juce;
@@ -185,6 +186,20 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
         if (auto *k = dynamic_cast<s23::Knob *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<s23::Switch *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<s23::Cartridge *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<s23::FxLabel *>(&c)) f = k->tip();
         return f;
     });
+    if (welcome::pending("SOLARIUM-23A")) {   /* (a new player's first start: the card, once) */
+        welcome::Card::Info wi;
+        wi.plugin = "SOLARIUM-23A";
+        wi.title = "SOLARIUM-23A";
+        for (int i = 1; i < sol::numPresets() && i <= 3; i++)
+            wi.signature.add(sol::presetName(i));
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<SolarisEditor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 
 SolarisEditor::~SolarisEditor()
@@ -313,6 +328,8 @@ void SolarisEditor::paint(Graphics &g)
 
 void SolarisEditor::resized()
 {
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
     help.place(0.618f, 0.03f, 0.016f);
     float s = (float)getWidth() / (float)W;
     const bool onScreen = isShowing();   /* (before the window is up - the host setting its first size - there is

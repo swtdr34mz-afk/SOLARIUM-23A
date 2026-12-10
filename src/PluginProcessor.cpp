@@ -3,6 +3,8 @@
 #include "PluginProcessor.h"
 #include "PanelDialog.h"
 #include "PluginEditor.h"
+#include "SwtdWelcome.h"
+#include "WindowSize.h"
 
 using namespace sol;
 
@@ -49,6 +51,7 @@ SolarisProcessor::SolarisProcessor()
         if (f.existsAsFile())
             setMidiMap(f.loadFileAsString());
     }
+    keepLegacyBank();
     loadUserPresets();
     setCurrentProgram(1);                /* (a program that sounds when the plugin opens) */
     setupRemote();
@@ -100,11 +103,39 @@ juce::File SolarisProcessor::presetFolder()
     return dir;
 }
 
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had SOLARIUM before keeps the earlier
+ * bank, written once as their own programs into Presets/Legacy (new players start without it). Their own programs are
+ * never touched. */
+void SolarisProcessor::keepLegacyBank()
+{
+    bool usedBefore = winsize::file("SOLARIUM-23A").existsAsFile() || presetFolder().isDirectory();
+    if (!welcome::firstRun("SOLARIUM-23A", usedBefore))
+        return;
+    auto folder = presetFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    std::vector<float> v((size_t)NPARAMS);
+    for (int k = 0; k < sol::numLegacy(); k++) {
+        sol::legacyValues(k, v.data());
+        juce::XmlElement xml("SOLARIS23PRESET");
+        xml.setAttribute("name", sol::legacyName(k));
+        xml.setAttribute("version", 1);
+        for (int i = 0; i < NPARAMS; i++)
+            xml.setAttribute(PARAMS[i].id, v[(size_t)i]);
+        auto f = folder.getChildFile(juce::String(k + 1).paddedLeft('0', 3) + " " + juce::File::createLegalFileName(sol::legacyName(k)) + ".s23");
+        if (!f.existsAsFile())
+            xml.writeTo(f);
+    }
+}
+
 void SolarisProcessor::loadUserPresets()
 {
     userPresets.clear();
     auto files = presetFolder().findChildFiles(juce::File::findFiles, false, "*.s23");
     files.sort();
+    auto old = presetFolder().getChildFile("Legacy").findChildFiles(juce::File::findFiles, false, "*.s23");
+    old.sort();
+    files.addArray(old);   /* (the earlier bank after the player's own) */
     for (auto &f : files)
         if (auto xml = juce::XmlDocument::parse(f)) {
             if (!xml->hasTagName("SOLARIS23PRESET"))
@@ -349,6 +380,7 @@ void SolarisProcessor::getStateInformation(juce::MemoryBlock &destData)
     auto state = apvts.copyState();
     state.setProperty("midimap", midiMap(), nullptr);
     state.setProperty("program", program, nullptr);
+    state.setProperty("bank2", 1, nullptr);
     state.setProperty("uiScale", uiScale.load(), nullptr);
     state.setProperty("uiFinish", uiFinish.load(), nullptr);
     state.setProperty("outs", splitOuts.load() ? "SPLIT" : "MIX", nullptr);
@@ -362,6 +394,14 @@ void SolarisProcessor::setStateInformation(const void *data, int sizeInBytes)
         if (xml->hasTagName(apvts.state.getType())) {
             auto state = juce::ValueTree::fromXml(*xml);
             program = juce::jlimit(0, juce::jmax(0, programCount() - 1), (int)state.getProperty("program", 0));
+            if (!state.hasProperty("bank2")) {   /* (saved before the SIGNATURE bank: its program in Legacy, by name) */
+                int old = (int)state.getProperty("program", 0);
+                program = 0;
+                if (old >= 1 && old <= sol::numLegacy())
+                    for (size_t i = 0; i < userPresets.size(); i++)
+                        if (userPresets[i].name == juce::String(sol::legacyName(old - 1)))
+                            program = sol::numPresets() + (int)i;
+            }
             uiScale = juce::jlimit(0.5f, 1.5f, (float)state.getProperty("uiScale", 0.8f));
             uiFinish = juce::jlimit(0, 1, (int)state.getProperty("uiFinish", 0));
             splitOuts = state.getProperty("outs", "MIX").toString() == "SPLIT";

@@ -30,10 +30,21 @@ static int failures = 0;
     } while (0)
 
 /* a program, its drones opened as a player would (HOLD on all six: the programs start with them closed) */
+/* a program by number: the factory's (INIT PATCH, the three SIGNATURE), or from 1000 the earlier bank as it was
+   numbered (1001 = its first program after INIT) */
+static constexpr int OLD = 1000;
+static void progValues(int prog, float *v)
+{
+    if (prog > OLD)
+        legacyValues(prog - OLD - 1, v);
+    else
+        presetValues(prog >= OLD ? 0 : prog, v);
+}
+static const char *progName(int prog) { return prog > OLD ? legacyName(prog - OLD - 1) : presetName(prog); }
 static void load(Engine &e, int prog)
 {
     std::vector<float> v(NPARAMS);
-    presetValues(prog, v.data());
+    progValues(prog, v.data());
     for (int i = 0; i < NPARAMS; i++)
         e.set(i, v[i]);
     for (int h : {D1_HOLD, D2_HOLD, D3_HOLD, D4_HOLD, D5_HOLD, D6_HOLD})
@@ -217,7 +228,7 @@ int main(int argc, char **argv)
 
     /* the mod wheel (to FX X) on a reverb: no crackle while it moves (the room's size used to jump with each
        MIDI step); the sound's roughness with the wheel moving stays near the roughness without */
-    for (int p : {3, 15}) {
+    for (int p : {OLD + 3, OLD + 15}) {
         Engine e;
         e.prepare(44100.0);
         load(e, p);
@@ -239,7 +250,7 @@ int main(int argc, char **argv)
                     (wh ? moving : still) += (double)d * d;
             }
         }
-        CHECK(moving < still * 2.0 + 0.01, "%s: the mod wheel crackles (%.3f against %.3f)", presetName(p), moving, still);
+        CHECK(moving < still * 2.0 + 0.01, "%s: the mod wheel crackles (%.3f against %.3f)", progName(p), moving, still);
     }
 
     /* the drones' own stereo: one oscillator panned hard left is on the left only; SWIRL carries it round */
@@ -307,7 +318,7 @@ int main(int argc, char **argv)
 
         Engine e;                          /* ten keys on six voices, POLY on and off while they sound */
         e.prepare(44100.0);
-        load(e, 7);
+        load(e, OLD + 7);
         e.set(POLY, 1.0f);
         std::vector<float> L(4410), R(4410);
         double peak = 0;
@@ -356,7 +367,7 @@ int main(int argc, char **argv)
             static float sxyz;
             sfx = fx;
             sxyz = xyz;
-            Stats s = play(1, 48000.0, 4.0, 128, nullptr, [](Engine &e, int) {
+            Stats s = play(OLD + 1, 48000.0, 4.0, 128, nullptr, [](Engine &e, int) {
                 e.set(FXL, (float)sfx);
                 e.set(FXR, (float)sfx);
                 e.set(FX_X, sxyz);
@@ -372,7 +383,7 @@ int main(int argc, char **argv)
     for (int i = 0; i < NPARAMS; i++) {
         static int si;
         si = i;
-        Stats s = play(13, 44100.0, 2.5, 256, nullptr, [](Engine &e, int at) {
+        Stats s = play(OLD + 13, 44100.0, 2.5, 256, nullptr, [](Engine &e, int at) {
             float ph = (float)(at % 44100) / 44100.0f;
             e.set(si, ph * paramMax(si));
         });
@@ -428,7 +439,7 @@ int main(int argc, char **argv)
     {
         Engine e;
         e.prepare(44100.0);
-        load(e, 2);
+        load(e, OLD + 2);
         std::vector<float> L(44100), R(44100);
         e.render(L.data(), R.data(), 44100 * 1);
         e.panic();

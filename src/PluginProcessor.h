@@ -56,6 +56,7 @@ public:
     std::vector<UserPreset> userPresets;
     static juce::File presetFolder();
     void loadUserPresets();
+    void keepLegacyBank();
     /* the folder read again (after an import): the sound playing keeps its number */
     void rescanUser()
     {

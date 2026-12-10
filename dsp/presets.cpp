@@ -31,8 +31,38 @@ float tune(int osc, float midi, float cents = 0.0f)
 
 #define T(d, o, m, c) Set{"d" #d "_t" #o, tune(o - 1, m, c)}
 
+/* SIGNATURE: three sounds to learn from, played from the keys on the two VCOs (the drones stay for the hands).
+ * SOLAR FLARE (poly), HALO DRIFT (pad), MAGNETAR (bass). */
+const std::vector<Program> SIGNATURE = {
+    {"INIT PATCH", {}},
+    /* SOLAR FLARE: a saw and a beating pulse per voice, both filters linked and slowly breathing, a little drive; the
+       CHORUS on one side, the HALL on the other */
+    {"SOLAR FLARE",
+     {{"volume", 0.56f}, {"poly", 1}, {"va_wave", 0.4f}, {"vb_wave", 0.8f}, {"vb_pw", 0.35f}, {"vb_tune", 0.503f}, {"va_a", 0.08f},
+      {"vb_a", 0.08f}, {"va_d", 0.55f}, {"vb_d", 0.55f}, {"va_s", 0.5f}, {"vb_s", 0.5f}, {"va_r", 0.58f}, {"vb_r", 0.58f},
+      {"va_pan", 0.35f}, {"vb_pan", 0.65f}, {"fl_freq", 0.52f}, {"fl_res", 0.42f}, {"fr_freq", 0.52f}, {"fr_res", 0.42f},
+      {"f_link", 1}, {"lb_dest", D_CUT}, {"lb_rate", 0.22f}, {"lb_wave", 1}, {"lb_depth", 0.35f}, {"dist", 0.2f},
+      {"gain", 0.45f}, {"fxl", 7}, {"fxr", 2}, {"fx_x", 0.5f}, {"fx_y", 0.4f}, {"fx_z", 0.5f}, {"blend", 0.42f}}},
+    /* HALO DRIFT: a triangle and a saw an octave apart per voice, slow in and slower out, the pulse width and the
+       cutoff wandering on two LFOs; SHIMMER and CLOUD */
+    {"HALO DRIFT",
+     {{"volume", 0.44f}, {"poly", 1}, {"va_wave", 0.25f}, {"vb_wave", 0.4f}, {"vb_oct", 3}, {"vb_tune", 0.506f}, {"va_a", 0.66f},
+      {"vb_a", 0.72f}, {"va_d", 0.7f}, {"vb_d", 0.7f}, {"va_s", 0.9f}, {"vb_s", 0.85f}, {"va_r", 0.8f}, {"vb_r", 0.82f},
+      {"vb_vol", 0.5f}, {"va_pan", 0.3f}, {"vb_pan", 0.7f}, {"fl_freq", 0.56f}, {"fl_res", 0.3f}, {"fr_freq", 0.6f},
+      {"fr_res", 0.3f}, {"la_dest", D_CUTLR}, {"la_rate", 0.14f}, {"la_wave", 1}, {"la_depth", 0.5f},
+      {"lb_dest", D_VWAVE}, {"lb_rate", 0.2f}, {"lb_wave", 1}, {"lb_depth", 0.25f}, {"dist", 0.1f}, {"gain", 0.4f},
+      {"fxl", 0}, {"fxr", 1}, {"fx_x", 0.6f}, {"fx_y", 0.7f}, {"fx_z", 0.5f}, {"blend", 0.6f}}},
+    /* MAGNETAR: one voice, gliding - a saw two octaves down with its sub, a pulse an octave down rubbing against it
+       the left filter resonant, the right one deep, real drive; a short HALL */
+    {"MAGNETAR",
+     {{"volume", 0.48f}, {"poly", 0}, {"va_wave", 0.4f}, {"va_oct", 0}, {"va_sub", 1}, {"vb_wave", 0.8f}, {"vb_oct", 1}, {"vb_pw", 0.4f},
+      {"vb_tune", 0.503f}, {"va_a", 0.0f}, {"vb_a", 0.0f}, {"va_d", 0.45f}, {"vb_d", 0.45f},
+      {"va_s", 0.75f}, {"vb_s", 0.7f}, {"va_r", 0.25f}, {"vb_r", 0.25f}, {"glide", 0.2f}, {"fl_freq", 0.36f},
+      {"fl_res", 0.55f}, {"fr_freq", 0.3f}, {"fr_res", 0.3f}, {"dist", 0.45f}, {"gain", 0.55f}, {"fxl", 2}, {"fxr", 2},
+      {"fx_x", 0.2f}, {"fx_y", 0.3f}, {"fx_z", 0.5f}, {"blend", 0.15f}}},
+};
+/* the earlier factory bank: written once to Presets/Legacy for players who had SOLARIUM before */
 const std::vector<Program> PROGRAMS = {
-    {"INIT", {}},
     {"DUSK CHOIR",
      {T(1, 1, 38, 0), T(1, 2, 45, 3), T(1, 3, 50, -4), T(1, 4, 53, 2), T(1, 5, 57, -3),
       T(2, 1, 38, 6), T(2, 2, 50, -5), T(2, 3, 57, 4), T(2, 4, 62, 0), T(2, 5, 65, -6),
@@ -136,21 +166,23 @@ const std::vector<Program> PROGRAMS = {
       {"gain", 0.5f}, {"fxl", 15}, {"fxr", 15}, {"fx_x", 0.9f}, {"fx_y", 0.9f}, {"fx_z", 0.6f}, {"blend", 0.7f}}},
 };
 #undef T
-const int N = (int)PROGRAMS.size();
-} // namespace
-
-int numPresets() { return N; }
-const char *presetName(int k) { return PROGRAMS[k < 0 ? 0 : k >= N ? N - 1 : k].name; }
-
-void presetValues(int k, float *out)
+const int N = (int)SIGNATURE.size(), NL = (int)PROGRAMS.size();
+void fill(const Program &p, float *out)
 {
-    k = k < 0 ? 0 : k >= N ? N - 1 : k;
     for (int i = 0; i < NPARAMS; i++)
         out[i] = PARAMS[i].def;
-    for (const Set &s : PROGRAMS[k].set) {
+    for (const Set &s : p.set) {
         int i = paramIndex(s.id);
         if (i >= 0)
             out[i] = s.v;
     }
 }
+} // namespace
+
+int numPresets() { return N; }
+const char *presetName(int k) { return SIGNATURE[k < 0 ? 0 : k >= N ? N - 1 : k].name; }
+void presetValues(int k, float *out) { fill(SIGNATURE[k < 0 ? 0 : k >= N ? N - 1 : k], out); }
+int numLegacy() { return NL; }
+const char *legacyName(int k) { return PROGRAMS[k < 0 ? 0 : k >= NL ? NL - 1 : k].name; }
+void legacyValues(int k, float *out) { fill(PROGRAMS[k < 0 ? 0 : k >= NL ? NL - 1 : k], out); }
 } // namespace sol

@@ -3,6 +3,7 @@
 /* The panel: every section laid out on a page of 1560 x 1000 (src/ui/Sections.cpp), scaled to the window. On top
  * the logo, the program (its list, the arrows, SAVE) and the readout of the control in hand. */
 #pragma once
+#include "SwtdWelcome.h"
 #include "TipsText.h"
 #include "PluginProcessor.h"
 #include "ui/Sections.h"
@@ -53,6 +54,7 @@ private:
     double animStart = 0.0;
     struct Shade;
     std::unique_ptr<juce::Component> shade;
+    std::unique_ptr<welcome::Card> welcomeCard;   /* the first start of a new player (SwtdWelcome.h) */
     struct Anim : juce::Timer {
         SolarisEditor &ed;
         explicit Anim(SolarisEditor &e) : ed(e) {}

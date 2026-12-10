@@ -56,10 +56,14 @@ const char *fxLabel(int fx, int k);      /* X, Y, Z: "DECAY" */
 enum Dest { D_OFF, D_CUTL, D_CUTR, D_CUT, D_CUTLR, D_VPITCH, D_VPW, D_VWAVE, D_VFM, D_CHAOS, D_DRONES, D_FXX, D_FXY,
             D_FXZ, D_BLEND, NDEST };
 
-/* the factory programs */
+/* the factory programs: the INIT PATCH and the three SIGNATURE sounds */
 int numPresets();
 const char *presetName(int k);
 void presetValues(int k, float *out);   /* NPARAMS values (VOLUME too) */
+/* the earlier factory bank (kept for players who had SOLARIUM before: written once to Presets/Legacy) */
+int numLegacy();
+const char *legacyName(int k);
+void legacyValues(int k, float *out);
 
 struct Impl;
 class Engine

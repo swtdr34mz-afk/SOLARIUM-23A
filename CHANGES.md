@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] New start: the factory is now INIT PATCH and three SIGNATURE sounds to learn from - SOLAR FLARE (poly), HALO DRIFT (pad), MAGNETAR (bass). If you had SOLARIUM before, the earlier programs stay, as your own in Presets/Legacy.
+- A welcome card on the very first start of a new player.
 
 ## 1.11.4
 - CLEAR: the names are now chunky plastic capitals in 90s colours, glued on one by one - a few slipped, one broken off
