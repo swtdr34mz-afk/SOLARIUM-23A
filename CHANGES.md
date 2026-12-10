@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.11.4
 - CLEAR: the names are now chunky plastic capitals in 90s colours, glued on one by one - a few slipped, one broken off
 
 ## 1.11.3
