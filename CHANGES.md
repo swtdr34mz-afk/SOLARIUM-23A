@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Click the SOLARIUM-23A name plate to switch the panel's finish between CLEAR and RELIC again
 
 ## 1.11.4
 - CLEAR: the names are now chunky plastic capitals in 90s colours, glued on one by one - a few slipped, one broken off
