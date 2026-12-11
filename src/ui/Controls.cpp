@@ -791,7 +791,14 @@ void PlateEditor::timerCallback()
     if (auto *p = param())
         if (!knob.isMouseButtonDown() && std::fabs(knob.getValue() - p->getValue()) > 1e-6)
             knob.setValue(p->getValue(), dontSendNotification);
-    repaint();
+    /* repaint only when something shown changed (not 15 times a second for nothing) */
+    auto *q = param();
+    double sig = (plates.editing() ? 1.0 : 0.0) + plates.selectedPlate() * 3.0 + (q ? q->getValue() * 1000.0 : 0.0)
+                 + (plates.selectedPlate() >= 0 ? (double)plates.plateName(plates.selectedPlate()).hashCode() * 1e-9 : 0.0);
+    if (sig != shownSig) {
+        shownSig = sig;
+        repaint();
+    }
 }
 
 void PlateEditor::paint(Graphics &g)
