@@ -228,6 +228,7 @@ private:
     juce::Rectangle<float> editBox() const { return {6.0f, 22.0f, 40.0f, 40.0f}; }
     juce::Rectangle<float> knobBox() const { return {60.0f, 8.0f, 78.0f, 78.0f}; }
     juce::Rectangle<float> lcdBox() const { return {6.0f, 92.0f, (float)getWidth() - 12.0f, 20.0f}; }
+    double shownSig = -1.0;
 };
 
 /* anything lit: a lambda's 0..1 */
