@@ -422,7 +422,7 @@ void Impl::controls()
     syncPoly();
     {
         float g = map::glide(sm[GLIDE]);
-        static const float BENDST[5] = {0.0f, 1.0f, 2.0f, 7.0f, 12.0f};
+        static const float BENDST[7] = {0.0f, 1.0f, 2.0f, 7.0f, 12.0f, 24.0f, 48.0f};
         for (int k = 0; k < (poly ? NV : 1); k++) {
             if (k > 0 && !pv[k].used)
                 continue;

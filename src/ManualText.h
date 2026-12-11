@@ -66,7 +66,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "Click", "Plays that drone while held." },
     { 'S', "Keys and tuning", "" },
     { 'P', "Playing settings.", "" },
-    { 'R', "glide, bend", "Slide; bend range." },
+    { 'R', "glide, bend", "Slide; bend range up to 48 semitones." },
     { 'R', "tune grid", "FREE (microtonal) or SEMI." },
     { 'R', "poly", "Six voices, one per key." },
     { 'H', "Envelopes in one picture", "" },
