@@ -106,7 +106,7 @@ void SolarisProcessor::loadUserPresets()
     userPresets.clear();
     userCategories.clear();
     /* every subfolder is a category (Bass, Pads ...); loose files first, the old bank (Legacy) last */
-    auto files = swtd::presets::files(presetFolder(), "*.s23");
+    auto files = swtd::presets::files(presetFolder(), "*.s23", {"SOLARIS-23"});
     for (auto &f : files)
         if (auto xml = juce::XmlDocument::parse(f)) {
             if (!xml->hasTagName("SOLARIS23PRESET"))
