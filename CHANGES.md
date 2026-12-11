@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Your own presets can live in folders now: every subfolder of your preset folder (Bass, Pluck, Pads ...) shows up as its own category in the preset menu <!-- no-announce -->
 
 ## 1.11.5
 - Click the SOLARIUM-23A name plate to switch the panel's finish between CLEAR and RELIC again

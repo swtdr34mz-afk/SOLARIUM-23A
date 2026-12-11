@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (SOLARIUM-23A) */
 #include "PluginEditor.h"
+#include "SwtdPresets.h"
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
@@ -436,8 +437,10 @@ void SolarisEditor::programMenu()
     if (!proc.userPresets.empty()) {
         m.addSeparator();
         m.addSectionHeader("YOUR OWN");
-        for (int i = sol::numPresets(); i < proc.programCount(); i++)
-            m.addItem(i + 1, String(i + 1).paddedLeft('0', 2) + "  " + proc.getProgramName(i), true, i == proc.getCurrentProgram());
+        swtd::presets::addGrouped(m, proc.userCategories, proc.getCurrentProgram() - sol::numPresets(), [&](PopupMenu &t, int u) {
+            int i = sol::numPresets() + u;
+            t.addItem(i + 1, String(i + 1).paddedLeft('0', 2) + "  " + proc.getProgramName(i), true, i == proc.getCurrentProgram());
+        });
     }
     m.addSeparator();
     m.addItem(-2, "Open the presets folder");
