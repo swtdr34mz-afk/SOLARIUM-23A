@@ -4,6 +4,7 @@
  * the logo, the program (its list, the arrows, SAVE) and the readout of the control in hand. */
 #pragma once
 #include "TipsText.h"
+#include "ManualText.h"
 #include "PluginProcessor.h"
 #include "ui/Sections.h"
 
