@@ -179,6 +179,7 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     startTimerHz(30);
+    help.withManual(kManual, juce::String::fromUTF8("SOLARIUM-23A"));
     addAndMakeVisible(help);
     help.place(0.618f, 0.03f, 0.016f);
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
