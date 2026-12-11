@@ -27,4 +27,16 @@ inline void remember(const juce::String &plugin, double s)
     f.getParentDirectory().createDirectory();
     f.replaceWithText(juce::String(s, 4));
 }
+/* the panel's finish (skin) last chosen in any instance: where a new instance starts (a project keeps its own) */
+inline int lastFinish(const juce::String &plugin, int def)
+{
+    auto f = file(plugin).getSiblingFile("finish.txt");
+    return f.existsAsFile() ? f.loadFileAsString().trim().getIntValue() : def;
+}
+inline void rememberFinish(const juce::String &plugin, int finish)
+{
+    auto f = file(plugin).getSiblingFile("finish.txt");
+    f.getParentDirectory().createDirectory();
+    f.replaceWithText(juce::String(finish));
+}
 } // namespace winsize

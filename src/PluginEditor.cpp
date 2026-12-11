@@ -466,6 +466,8 @@ void SolarisEditor::finishMenu()
         if (r > 0) {
             setFinish(r - 1);
             proc.uiFinish = r - 1;
+            winsize::rememberFinish("SOLARIUM-23A", r - 1);   /* (new instances start with it too) */
+            proc.updateHostDisplay(AudioProcessor::ChangeDetails().withNonParameterStateChanged(true));   /* (the project: changed, so it is saved) */
             page.invalidate();
             for (auto *c : page.getChildren())
                 c->repaint();
