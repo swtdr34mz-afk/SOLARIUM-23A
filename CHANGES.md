@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.11.11
 - BEND RANGE now goes up to 24 and 48 semitones, so slides on an MPE controller land on the right pitch
 
 ## 1.11.10
