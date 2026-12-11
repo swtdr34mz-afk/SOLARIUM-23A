@@ -4,6 +4,7 @@
 #include "SwtdPresets.h"
 #include "PanelDialog.h"
 #include "PluginEditor.h"
+#include "SwtdFolder.h"
 
 using namespace sol;
 
@@ -91,10 +92,9 @@ void SolarisProcessor::setupRemote()
 /* ----------------------------------------------------------------------------------- programs --- */
 juce::File SolarisProcessor::presetFolder()
 {
-    auto docs = pdlg::docsOrAppData();
-    auto dir = docs.getChildFile("SOLARIUM-23A").getChildFile("Presets");
+    auto dir = swtd::folder::of("SOLARIUM-23A").getChildFile("Presets");
     /* (the plugin was called SOLARIS-23 before v1.3: its own programs come along, copied once) */
-    auto old = docs.getChildFile("SOLARIS-23").getChildFile("Presets");
+    auto old = swtd::folder::of("SOLARIS-23").getChildFile("Presets");
     if (!dir.isDirectory() && old.isDirectory() && dir.createDirectory())
         for (auto &f : old.findChildFiles(juce::File::findFiles, false, "*.s23"))
             f.copyFileTo(dir.getChildFile(f.getFileName()));
