@@ -24,7 +24,7 @@ const char *const CH_CLOCK[] = {"PULSER", "1/2", "1/4", "1/8", "1/16", "1/8T", "
 const char *const CH_LIGHT[] = {"AMBIENT", "LFO A", "LFO B", "SEQ"};
 const char *const CH_ORBIT[] = {"FREE", "LFO A", "LFO B", "SEQ"};
 const char *const CH_GRID[] = {"FREE", "SEMI"};
-const char *const CH_BEND[] = {"OFF", "1", "2", "7", "12"};
+const char *const CH_BEND[] = {"OFF", "1", "2", "7", "12", "24", "48"};
 
 const char *const FX_NAME[NFX] = {"SHIMMER", "CLOUD",    "HALL",    "ECHOVERB", "TAPE",     "PITCHDLY",
                                   "TREMOLO", "CHORUS",   "PHASER",  "AUTOWAH",  "RESONATR", "FORMANT",
