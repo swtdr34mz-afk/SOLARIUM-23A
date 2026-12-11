@@ -5,6 +5,7 @@
 #include "PanelDialog.h"
 #include "PluginEditor.h"
 #include "SwtdFolder.h"
+#include "WindowSize.h"
 
 using namespace sol;
 
@@ -38,6 +39,7 @@ SolarisProcessor::SolarisProcessor()
     : AudioProcessor(buses()),
       apvts(*this, nullptr, "SOLARIS23", createLayout())
 {
+    uiFinish = juce::jlimit(0, 1, winsize::lastFinish("SOLARIUM-23A", 0));   /* (a new instance: the skin last chosen) */
     for (int i = 0; i < NPARAMS; i++)
         raw.push_back(apvts.getRawParameterValue(paramId(i)));
     for (auto &a : lfo)
