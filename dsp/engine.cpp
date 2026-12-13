@@ -7,6 +7,7 @@
 #include "dsp.h"
 #include "fx.h"
 #include "maps.h"
+#include "AnalogOut.h"
 #include <atomic>
 
 namespace sol
@@ -125,6 +126,7 @@ struct Impl {
     float mixG[8] = {}, panL[8] = {}, panR[8] = {}, mixGT[8] = {};
 
     float outL[BLOCK] = {}, outR[BLOCK] = {};
+    swtdout::AnalogOut aout;             /* the output stage (warmth, high guard, limiter: as OBERBUERGERMEISTER) */
     float sepL[8][BLOCK] = {}, sepR[8][BLOCK] = {};    /* (OUTS: each mixer channel's own pair, after VOLUME) */
     bool sepOn[8] = {}, sepSplit = false;
     float *sepTo[16] = {};
@@ -142,6 +144,7 @@ struct Impl {
 void Impl::prepare(float rate)
 {
     sr = rate;
+    aout.prepare(sr);
     for (int i = 0; i < NPARAMS; i++)
         if (!fresh)
             sm[i] = p[i];
@@ -778,14 +781,17 @@ void Impl::block()
             float o = 0.8f + 0.2f * ftanh((a - 0.8f) * 5.0f);
             return v < 0.0f ? -o : o;
         };
-        outL[i] = soft(l);
-        outR[i] = soft(r);
+        outL[i] = l;                             /* (the main pair: the output stage below, as OBERBUERGERMEISTER's) */
+        outR[i] = r;
         for (int m = 0; m < 8; m++)               /* (the own outputs: VOLUME with them, the same soft top) */
             if (sepOn[m]) {
                 sepL[m][i] = soft(sepL[m][i] * g);
                 sepR[m][i] = soft(sepR[m][i] * g);
             }
     }
+    /* a little low weight, shrill highs guarded, and a limiter that rides the gain instead of bending the wave: a dense
+       drone of five voices comes out quieter, never distorted (before: a waveshaper from -2 dB on), never past -3 dBFS */
+    aout.process(outL, outR, BLOCK);
 }
 
 /* ------------------------------------------------------------------------------------------- Engine --- */
