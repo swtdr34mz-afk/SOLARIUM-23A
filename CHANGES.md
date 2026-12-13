@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- HiDPI screens (Cubase on Windows at 150 % or 200 %): the window fits the screen, resize corner included <!-- no-announce -->
 
 ## 1.11.13
 - Fixed: the skin you choose (RELIC or CLEAR) is kept - a new instance starts with the one you last chose, and the project tells the DAW it changed, so it is saved with it
