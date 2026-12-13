@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fixed: old hover-tip texts could stay on screen over the panel after the tip faded out (Windows, e.g. Studio One) until the window was resized. <!-- no-announce -->
 
 ## 1.11.13
 - Fixed: the skin you choose (RELIC or CLEAR) is kept - a new instance starts with the one you last chose, and the project tells the DAW it changed, so it is saved with it
