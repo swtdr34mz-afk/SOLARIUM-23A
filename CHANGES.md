@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Sound: a new output stage keeps dense drones clean - a limiter rides the level instead of bending the wave, a little low-end weight, shrill highs tamed (never past -3 dBFS). <!-- no-announce -->
 
 ## 1.11.15
 - Fixed: old hover-tip texts could stay on screen over the panel after the tip faded out (Windows, e.g. Studio One) until the window was resized. <!-- no-announce -->
