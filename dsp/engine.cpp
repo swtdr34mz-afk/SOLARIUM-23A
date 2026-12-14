@@ -775,6 +775,8 @@ void Impl::block()
         float l = (L[i] + blend * (wl[i] - L[i])) * g, r = (R[i] + blend * (wr[i] - R[i])) * g;
         /* nothing over the top: a soft knee above 0.8 */
         auto soft = [](float v) {
+            if (!std::isfinite(v))
+                return 0.0f;                     /* (the own outputs pass no AnalogOut: the same guard here) */
             float a = std::fabs(v);
             if (a <= 0.8f)
                 return v;
