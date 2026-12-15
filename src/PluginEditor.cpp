@@ -181,7 +181,7 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
     startTimerHz(30);
     help.withManual(kManual, juce::String::fromUTF8("SOLARIUM-23A"));
     addAndMakeVisible(help);
-    help.place(0.618f, 0.03f, 0.016f);
+    help.place(0.6127f, 0.03f, 0.012f);   /* ? + Ko-fi centred between SAVE and the strip */
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
@@ -317,7 +317,7 @@ void SolarisEditor::paint(Graphics &g)
 
 void SolarisEditor::resized()
 {
-    help.place(0.618f, 0.03f, 0.016f);
+    help.place(0.6127f, 0.03f, 0.012f);   /* ? + Ko-fi centred between SAVE and the strip */
     float s = (float)getWidth() / (float)W;
     const bool onScreen = isShowing();   /* (before the window is up - the host setting its first size - there is
                                             nothing to stretch: no picture taken, the panel drawn once, sharp) */
