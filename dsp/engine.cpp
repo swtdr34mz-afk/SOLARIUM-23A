@@ -9,6 +9,17 @@
 #include "maps.h"
 #include "AnalogOut.h"
 #include <atomic>
+#ifndef RES_TOP_CUT
+#define RES_TOP_CUT 0.4f
+#endif
+/* the resonance gives out towards the very top, as an analogue filter's does: no piercing whistle with the cutoff and
+ * the resonance all the way up (from 10 kHz to 17.5 kHz up to RES_TOP_CUT less; below as before) */
+static inline float res_top(float hz)
+{
+    float t = (log2f(hz > 1.0f ? hz : 1.0f) - 13.29f) * (1.0f / 0.81f);
+    t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
+    return 1.0f - RES_TOP_CUT * t * (2.0f - t);
+}
 
 namespace sol
 {
@@ -482,7 +493,7 @@ void Impl::controls()
         for (int s = 0; s < 2; s++) {
             float hz = clampf(map::filterHz(sm[fb[s]]) * fexp2(oct[s]), 16.0f, sr * 0.42f);
             fgTarget[s] = std::tan(PI * hz / sr);
-            fk[s] = 2.0f - 1.97f * sm[fb[s] + 1];
+            fk[s] = 2.0f - 1.97f * sm[fb[s] + 1] * res_top(hz);
         }
     }
     fxX = clampf(sm[FX_X] + bus[D_FXX], 0.0f, 1.0f);

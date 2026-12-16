@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Filters: the resonance gives out towards the very top, as an analogue filter's does - no piercing whistle with FREQ and RES all the way up. Below 10 kHz as before. <!-- no-announce -->
 
 ## 1.11.19
 - New: a small Ko-fi button beside the ? (and "Support me on Ko-fi" in its menu). <!-- no-announce -->
