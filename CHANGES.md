@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Windows: no longer needs the Visual C++ runtime installed – fixes the plugin not showing up in some DAWs (e.g. Ableton Live on Windows 10). <!-- no-announce -->
 
 ## 1.11.22
 - Touch controller: HOLD (under EDIT). With it on, a tap latches a plate on, a second tap lets it go, so each note can drone on its own. The drone voices already have their HOLD switches.
