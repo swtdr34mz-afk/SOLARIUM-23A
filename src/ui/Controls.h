@@ -190,6 +190,8 @@ public:
     juce::String plateName(int i) const;   /* the note it plays now: "D3 +14 ct" */
     std::function<void()> onSelect;
     int octave = 3;                      /* C3 (48) */
+    void setHold(bool on);               /* HOLD: a tap latches a plate on, a second tap lets it go */
+    bool holding() const { return hold; }
     bool changed();                      /* (a plate lit or let go, a tuning, the octave: to be drawn again) */
 
 private:
@@ -199,6 +201,9 @@ private:
     bool edit = false;
     int selected = -1, preview = -1;
     int held = -1;
+    bool hold = false;
+    std::array<bool, 128> latched{};     /* the notes HOLD keeps on (by note: they stay when the octave changes) */
+    void releaseLatched();
     juce::int64 drawnSig = -1;
     juce::int64 signature() const;
     void select(int i);
@@ -225,7 +230,8 @@ private:
     Touch *touch;
     juce::Slider knob;
     juce::RangedAudioParameter *param() const;
-    juce::Rectangle<float> editBox() const { return {6.0f, 22.0f, 40.0f, 40.0f}; }
+    juce::Rectangle<float> editBox() const { return {10.0f, 4.0f, 30.0f, 30.0f}; }
+    juce::Rectangle<float> holdBox() const { return {10.0f, 48.0f, 30.0f, 30.0f}; }
     juce::Rectangle<float> knobBox() const { return {60.0f, 8.0f, 78.0f, 78.0f}; }
     juce::Rectangle<float> lcdBox() const { return {6.0f, 92.0f, (float)getWidth() - 12.0f, 20.0f}; }
     double shownSig = -1.0;
