@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.11.22
 - Touch controller: HOLD (under EDIT). With it on, a tap latches a plate on, a second tap lets it go, so each note can drone on its own. The drone voices already have their HOLD switches.
 
 ## 1.11.21
