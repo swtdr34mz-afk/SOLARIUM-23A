@@ -539,6 +539,24 @@ Plates::~Plates()
         ks.noteOff(channel, preview, 0.0f);
     if (held >= 0)
         ks.noteOff(channel, held, 0.0f);
+    releaseLatched();
+}
+
+void Plates::releaseLatched()
+{
+    for (int n = 0; n < 128; n++)
+        if (latched[(size_t)n]) {
+            latched[(size_t)n] = false;
+            ks.noteOff(channel, n, 0.0f);
+        }
+}
+
+void Plates::setHold(bool on)
+{
+    hold = on;
+    if (!on)                             /* HOLD off: what it kept lets go */
+        releaseLatched();
+    repaint();
 }
 
 float Plates::offset(int i) const
@@ -588,7 +606,7 @@ int Plates::plateAt(Point<float> p) const
 
 juce::int64 Plates::signature() const
 {
-    juce::int64 sig = (juce::int64)octave * 1000003 + (edit ? 7 : 0) + (juce::int64)(selected + 1) * 131;
+    juce::int64 sig = (juce::int64)octave * 1000003 + (edit ? 7 : 0) + (hold ? 11 : 0) + (juce::int64)(selected + 1) * 131;
     for (int i = 0; i < 12; i++) {
         if (ks.isNoteOn(channel, baseNote(i)))
             sig ^= (juce::int64)1 << (40 + i);
@@ -708,6 +726,18 @@ void Plates::mouseDown(const MouseEvent &e)
         select(i);
         return;
     }
+    if (hold) {                          /* HOLD: the plate latches on, or a latched one lets go */
+        int n = baseNote(i);
+        if (latched[(size_t)n]) {
+            latched[(size_t)n] = false;
+            ks.noteOff(channel, n, 0.0f);
+        } else {
+            latched[(size_t)n] = true;
+            ks.noteOn(channel, n, jlimit(0.3f, 1.0f, 1.0f - (e.position.y - plate(i).getY()) / plate(i).getHeight() * 0.6f));
+        }
+        repaint();
+        return;
+    }
     held = baseNote(i);
     ks.noteOn(channel, held, jlimit(0.3f, 1.0f, 1.0f - (e.position.y - plate(i).getY()) / plate(i).getHeight() * 0.6f));
     repaint();
@@ -717,7 +747,7 @@ void Plates::mouseDrag(const MouseEvent &e)
 {
     if (e.mods.isPopupMenu())
         return;
-    if (edit)
+    if (edit || hold)                    /* (HOLD: no sliding, each tap is its own) */
         return;
     int i = plateAt(e.position);
     int n = i >= 0 ? baseNote(i) : -1;
@@ -793,7 +823,7 @@ void PlateEditor::timerCallback()
             knob.setValue(p->getValue(), dontSendNotification);
     /* repaint only when something shown changed (not 15 times a second for nothing) */
     auto *q = param();
-    double sig = (plates.editing() ? 1.0 : 0.0) + plates.selectedPlate() * 3.0 + (q ? q->getValue() * 1000.0 : 0.0)
+    double sig = (plates.editing() ? 1.0 : 0.0) + (plates.holding() ? 0.5 : 0.0) + plates.selectedPlate() * 3.0 + (q ? q->getValue() * 1000.0 : 0.0)
                  + (plates.selectedPlate() >= 0 ? (double)plates.plateName(plates.selectedPlate()).hashCode() * 1e-9 : 0.0);
     if (sig != shownSig) {
         shownSig = sig;
@@ -804,10 +834,14 @@ void PlateEditor::timerCallback()
 void PlateEditor::paint(Graphics &g)
 {
     const bool on = plates.editing();
-    drawButton(g, editBox(), on, false, true);
-    g.setColour(fieldInk());
-    g.setFont(font(Face::label, 10.0f));
-    g.drawText("EDIT", editBox().translated(0.0f, 44.0f).withHeight(12.0f), Justification::centred, false);
+    for (int b = 0; b < 2; b++) {        /* EDIT, and under it HOLD (a tap latches a plate) */
+        auto r = b ? holdBox() : editBox();
+        bool lit = b ? plates.holding() : on;
+        drawButton(g, r, lit, false, true);
+        g.setColour(b && lit ? AMBER_LED : fieldInk());
+        g.setFont(font(Face::label, 10.0f));
+        g.drawText(b ? "HOLD" : "EDIT", r.withY(r.getBottom() + 1.0f).withHeight(12.0f).expanded(8.0f, 0.0f), Justification::centred, false);
+    }
     auto *p = param();
     auto kb = knobBox();
     drawKnob(g, kb.withTrimmedBottom(14.0f).withSizeKeepingCentre(60.0f, 60.0f), p ? p->getValue() : 0.5f, KS::blue, true, true);
@@ -827,6 +861,8 @@ void PlateEditor::mouseDown(const MouseEvent &e)
         return;
     if (editBox().expanded(4.0f).contains(e.position))
         plates.setEdit(!plates.editing());
+    else if (holdBox().expanded(4.0f).contains(e.position))
+        plates.setHold(!plates.holding());
     repaint();
 }
 } // namespace s23

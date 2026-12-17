@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Touch controller: HOLD (under EDIT). With it on, a tap latches a plate on, a second tap lets it go, so each note can drone on its own. The drone voices already have their HOLD switches.
 
 ## 1.11.21
 - Look: the Ko-fi cup has a rim now. <!-- no-announce -->
