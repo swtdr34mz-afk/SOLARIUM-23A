@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (SOLARIUM-23A) */
 #include "Controls.h"
+#include "../SwtdGesture.h"
 #include "solaris.h"
 
 namespace s23
@@ -38,9 +39,9 @@ bool hostMenu(Component &c, const MouseEvent &e, RangedAudioParameter *param)
         PopupMenu list;
         for (int i = 0; i < ch->choices.size(); i++)
             list.addItem(ch->choices[i], true, i == ch->getIndex(), [ch, i] {
-                ch->beginChangeGesture();
+                swtd::gestureBegin(ch);
                 ch->setValueNotifyingHost(ch->convertTo0to1((float)i));
-                ch->endChangeGesture();
+                swtd::gestureEnd(ch);
             });
         m.addSubMenu("Choose", list);
     }
@@ -784,11 +785,11 @@ PlateEditor::PlateEditor(Plates &p, APVTS &s, Touch *t) : plates(p), apvts(s), t
     addAndMakeVisible(knob);
     knob.onDragStart = [this] {
         if (auto *p = param())
-            p->beginChangeGesture();
+            swtd::gestureBegin(p);
     };
     knob.onDragEnd = [this] {
         if (auto *p = param())
-            p->endChangeGesture();
+            swtd::gestureEnd(p);
     };
     knob.onValueChange = [this] {
         if (auto *p = param()) {
