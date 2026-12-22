@@ -10,6 +10,43 @@
 using namespace s23;
 using namespace juce;
 
+/* a small key of the bottom strip, as PHONE looks (OUTS, SKIN); `left`: kept free for a mark */
+static void stripKey(Graphics &g, Rectangle<float> r, const String &text, bool hover = false, float left = 0.0f)
+{
+    const auto k = r.reduced(1.5f, 2.0f).withTrimmedBottom(0.5f);
+    const Colour face = Colour(0xff232120).brighter(hover ? 0.10f : 0.0f);
+    g.setColour(Colours::black.withAlpha(0.45f));
+    g.fillRoundedRectangle(k.translated(0.0f, 1.6f).expanded(0.6f), 4.1f);
+    g.setGradientFill(ColourGradient(face.brighter(0.18f), k.getX(), k.getY(), face.darker(0.35f), k.getX(), k.getBottom(), false));
+    g.fillRoundedRectangle(k, 3.5f);
+    g.setColour(Colours::white.withAlpha(0.10f));
+    g.drawLine(k.getX() + 3.5f, k.getY() + 0.8f, k.getRight() - 3.5f, k.getY() + 0.8f, 1.0f);
+    g.setColour(Colours::black.withAlpha(0.55f));
+    g.drawRoundedRectangle(k, 3.5f, 1.0f);
+    g.setColour(Colour(0xffe2d6b8).withAlpha(hover ? 1.0f : 0.88f));
+    g.setFont(Font(FontOptions(10.0f, Font::bold)).withExtraKerningFactor(0.08f));
+    g.drawText(text, k.withTrimmedLeft(left), Justification::centred);
+}
+
+/* a skin's three colours side by side: on the SKIN key and in its list */
+static void drawSwatch(Graphics &g, Rectangle<float> r, int f)
+{
+    static const uint32 C[NFINISH][3] = {{0xffff2f6e, 0xff28c840, 0xff2f7dff}, {0xff161616, 0xffe2d7bc, 0xffc8561e}, {0xff2a6069, 0xffc98a63, 0xff6f4638},
+                                         {0xff842a37, 0xffd8c29c, 0xff584169}, {0xff345591, 0xffa9c4cc, 0xff5d5190}, {0xff4a6d47, 0xffc9a878, 0xff7a5a39}};
+    Path clip;
+    clip.addRoundedRectangle(r, r.getHeight() * 0.3f);
+    {
+        Graphics::ScopedSaveState s(g);
+        g.reduceClipRegion(clip);
+        for (int i = 0; i < 3; i++) {
+            g.setColour(Colour(C[f][i]));
+            g.fillRect(r.withWidth(r.getWidth() / 3.0f + 0.5f).translated(r.getWidth() / 3.0f * (float)i, 0.0f));
+        }
+    }
+    g.setColour(Colours::white.withAlpha(0.25f));
+    g.strokePath(clip, PathStrokeType(jmax(0.5f, r.getHeight() * 0.05f)));
+}
+
 /* the header's controls: the program (click: the list), its arrows, SAVE, the readout */
 struct SolarisEditor::Header : Component {
     SolarisEditor &ed;
@@ -106,7 +143,7 @@ struct SolarisEditor::Header : Component {
         else if (save().expanded(4.0f).contains(e.position))
             ed.saveProgram();
         else if (logo().contains(e.position))   /* (the name plate: the panel's finish) */
-            ed.finishMenu();
+            ed.finishMenu(*this);
         repaint();
     }
 };
@@ -153,7 +190,7 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
         if (darkSkin())
             return drawTag(g, {1344.0f, 967.0f, 188.0f, 24.0f});
         drawTag(g, {1330.0f, 966.0f, 200.0f, 26.0f});
-        drawLegend(g, juce::String::fromUTF8("MICROTONAL DRONE MACHINE  ·  No. 23  ·  swtdr34mz"), {24.0f, 968.0f, 360.0f, 22.0f}, 10.0f);
+        drawLegend(g, juce::String::fromUTF8("MICROTONAL DRONE MACHINE  ·  No. 23"), {24.0f, 968.0f, 360.0f, 22.0f}, 10.0f);
     };
     for (float sx : {10.0f, 780.0f, 1550.0f})   /* the panel's screws */
         for (float sy : {10.0f, 990.0f})
@@ -179,30 +216,7 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
         }
         void paint(juce::Graphics &g) override
         {
-            if (darkSkin()) {            /* (a small key as PHONE beside it) */
-                auto k = getLocalBounds().toFloat().reduced(1.5f, 2.0f).withTrimmedBottom(0.5f);
-                const juce::Colour face(0xff232120);
-                g.setColour(juce::Colours::black.withAlpha(0.45f));
-                g.fillRoundedRectangle(k.translated(0.0f, 1.6f).expanded(0.6f), 4.1f);
-                g.setGradientFill(juce::ColourGradient(face.brighter(0.18f), k.getX(), k.getY(), face.darker(0.35f), k.getX(), k.getBottom(), false));
-                g.fillRoundedRectangle(k, 3.5f);
-                g.setColour(juce::Colours::white.withAlpha(0.10f));
-                g.drawLine(k.getX() + 3.5f, k.getY() + 0.8f, k.getRight() - 3.5f, k.getY() + 0.8f, 1.0f);
-                g.setColour(juce::Colours::black.withAlpha(0.55f));
-                g.drawRoundedRectangle(k, 3.5f, 1.0f);
-                g.setColour(juce::Colour(0xffe2d6b8).withAlpha(0.88f));
-                g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)).withExtraKerningFactor(0.08f));
-                g.drawText(p.splitOuts.load() ? "OUTS: SPLIT" : "OUTS: MIX", k, juce::Justification::centred);
-                return;
-            }
-            auto r = getLocalBounds().toFloat().reduced(0.5f);
-            g.setColour(juce::Colour(0xff232120));
-            g.fillRoundedRectangle(r, 4.0f);
-            g.setColour(juce::Colour(0xffe2d6b8).withAlpha(0.35f));
-            g.drawRoundedRectangle(r, 4.0f, 1.0f);
-            g.setColour(juce::Colour(0xffe2d6b8));
-            g.setFont(juce::FontOptions(r.getHeight() * 0.5f, juce::Font::bold));
-            g.drawText(p.splitOuts.load() ? "OUTS: SPLIT" : "OUTS: MIX", r, juce::Justification::centred);
+            stripKey(g, getLocalBounds().toFloat(), p.splitOuts.load() ? "OUTS: SPLIT" : "OUTS: MIX");
         }
         void mouseUp(const juce::MouseEvent &e) override
         {
@@ -215,6 +229,31 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
     outs = std::make_unique<OutsKey>(proc);
     outs->setBounds(472, 967, 104, 24);
     page.addAndMakeVisible(*outs);
+    /* SKIN: the shown look's colours and name; a click lists them all */
+    struct SkinKey : Component, SettableTooltipClient {
+        SolarisEditor &ed;
+        bool hover = false;
+        explicit SkinKey(SolarisEditor &e) : ed(e)
+        {
+            setTooltip("SKIN: how the panel looks. Click to choose one; every project keeps its own, new ones start with the last chosen.");
+            setMouseCursor(MouseCursor::PointingHandCursor);
+        }
+        void paint(Graphics &g) override
+        {
+            stripKey(g, getLocalBounds().toFloat(), String("SKIN: ") + finishName(finish()), hover, 28.0f);
+            drawSwatch(g, {9.0f, 7.0f, 20.0f, 9.0f}, finish());
+        }
+        void mouseEnter(const MouseEvent &) override { hover = true; repaint(); }
+        void mouseExit(const MouseEvent &) override { hover = false; repaint(); }
+        void mouseUp(const MouseEvent &e) override
+        {
+            if (!e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                ed.finishMenu(*this);
+        }
+    };
+    skin = std::make_unique<SkinKey>(*this);
+    skin->setBounds(584, 967, 134, 24);
+    page.addAndMakeVisible(*skin);
     makeShade();                         /* (the section zoom's veil, hidden until a section is zoomed) */
     page.onSection = [this](int i) { zoomTo(i); };
     for (auto *c : page.getChildren())
@@ -251,6 +290,7 @@ SolarisEditor::~SolarisEditor()
     page.removeChildComponent(header.get());   /* (the header is the editor's own; the page deletes the rest) */
     page.removeChildComponent(phone.get());    /* (so is PHONE) */
     page.removeChildComponent(outs.get());     /* (and OUTS) */
+    page.removeChildComponent(skin.get());     /* (and SKIN) */
     page.deleteAllChildren();
     setLookAndFeel(nullptr);
     look.setDefaultSansSerifTypeface(nullptr);
@@ -509,16 +549,26 @@ void SolarisEditor::programMenu()
     });
 }
 
-void SolarisEditor::finishMenu()
+void SolarisEditor::finishMenu(Component &at)
 {
     PopupMenu m;
     m.addSectionHeader("SKIN");
     for (int f : FINISH_ORDER) {
         if (f == F_RELIC)
             m.addSeparator();
-        m.addItem(f + 1, finishName(f), true, f == finish());
+        Image pic(Image::ARGB, 60, 30, true, SoftwareImageType());
+        {
+            Graphics pg(pic);
+            drawSwatch(pg, {3.0f, 4.0f, 54.0f, 22.0f}, f);
+        }
+        PopupMenu::Item it(String(finishName(f)) + (f == finish() ? "   (shown)" : ""));   /* (a picture takes the tick's place) */
+        it.itemID = f + 1;
+        auto d = std::make_unique<DrawableImage>();
+        d->setImage(pic);
+        it.image = std::move(d);
+        m.addItem(std::move(it));
     }
-    m.showMenuAsync(PopupMenu::Options().withTargetComponent(header.get()), [this](int r) {
+    m.showMenuAsync(PopupMenu::Options().withTargetComponent(&at), [this](int r) {
         if (r > 0) {
             setFinish(r - 1);
             proc.uiFinish = r - 1;

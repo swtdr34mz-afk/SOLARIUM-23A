@@ -6,7 +6,8 @@
 - Pictures from tools/skin (needs `pip install bpy`, the Barlow fonts): `s23_panel --layout layout.json`, then
   `MODE=print PRINT=src/ui/DarkPrint.inc skin.py layout.json petrol x`, `MODE=parts PARTS_INC=src/ui/DarkParts.inc ... <pal>-parts.png`,
   `MODE=bg PPU=2.4 SAMPLES=30 ... <pal>-panel.png` (JPEG quality 91). A control moved or renamed: print and bg again for all four.
-- Checks: `s23_panel --skins --close --labels`; `S23_INUSE=1 S23_FINISH=2..5 s23_panel out.png 2` shows everything lit.
+- SKIN key in the bottom strip (`SkinKey`, PluginEditor.cpp), its list is `finishMenu`.
+- Checks: `s23_panel --skinkey --skins --close --labels`; `S23_INUSE=1 S23_FINISH=2..5 s23_panel out.png 2` shows everything lit.
 
 # HANDOFF – CLEAR look
 
