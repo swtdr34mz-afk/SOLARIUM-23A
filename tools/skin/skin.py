@@ -129,6 +129,7 @@ rp.color_ramp.elements[0].color = (.05, .055, .065, 1); rp.color_ramp.elements[1
 def area(loc, tgt, sx, sy, power, col):
     l = bpy.data.lights.new("a", "AREA"); l.shape = "RECTANGLE"; l.size = sx; l.size_y = sy; l.energy = power; l.color = col
     o = bpy.data.objects.new("a", l); sc.collection.objects.link(o); o.location = loc; o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    if os.environ.get("SOFTGLASS"): o.visible_glossy = False                 # (no hard-edged lamp in a long display)
 area((-250, 700, 1250), (640, -420, 0), 700, 460, 2.5e7, (1, .975, .94))        # the lamp, upper left
 area((1900, 300, 900), (900, -600, 0), 260, 900, 3.0e6, (.86, .93, 1))           # a cool strip far right: a second, thin glint
 area((560, 1050, 2100), (780, -500, 0), 1900, 150, 4.5e6, (1, .985, .96))          # a long strip nearly overhead: the band of light in metal and glass
