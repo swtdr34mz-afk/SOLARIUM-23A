@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- The toggle switches are rebuilt as real 3D models: up and down now read at a glance. <!-- no-announce -->
 
 ## 2.4
 - New SKIN key at the bottom, next to PHONE and OUTS: one click lists all six looks with their colours. Clicking the SOLARIUM name still works too.

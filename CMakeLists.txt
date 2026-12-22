@@ -81,7 +81,8 @@ juce_add_binary_data(S23Data SOURCES
     res/skins/glacier-parts.png
     res/skins/moss-panel.jpg
     res/skins/moss-parts.png
-    res/swtdr34mz-tag.png)
+    res/swtdr34mz-tag.png
+    common/toggle/toggle-dark.png)
 
 target_sources(Solaris23 PRIVATE
     swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp
