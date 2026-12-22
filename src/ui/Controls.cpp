@@ -461,7 +461,7 @@ void Cartridge::paint(Graphics &g)
         const float w = (float)getWidth();
         drawDarkText(g, String(sol::cartName(ff / 3)).toUpperCase(), {36.0f, 8.0f, 68.0f, 14.0f}, 11.4f, Colour(0xff0e0f11), DF::bold);
         drawDarkLcd(g, side + String(pr + 1) + "  " + String(sol::fxName(ff)).toUpperCase(), {6.0f, 34.0f, 94.0f, 27.0f}, 13.2f, Justification::centred);
-        drawDarkToggle(g, {w - 13.0f, 45.0f}, 12.4f, pr == 0);
+        drawDarkToggle(g, {w - 13.0f, 43.5f}, 11.6f, pr == 0);
         return;
     }
     auto r = getLocalBounds().toFloat();

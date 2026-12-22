@@ -20,6 +20,19 @@ struct SolarisEditor::Header : Component {
     Rectangle<float> next() const { return {872.0f, 18.0f, 26.0f, 26.0f}; }
     Rectangle<float> save() const { return {912.0f, 18.0f, 26.0f, 26.0f}; }
     Rectangle<float> read() const { return {1000.0f, 15.0f, 520.0f, 32.0f}; }
+    /* the mouse on the name plate: the readout says what a click does there */
+    bool overName = false;
+    static String skinHint() { return String("SKIN: ") + finishName(finish()) + "   -   CLICK TO CHANGE"; }
+    void hover(bool on)
+    {
+        if (on == overName)
+            return;
+        overName = on;
+        setMouseCursor(on ? MouseCursor::PointingHandCursor : MouseCursor::NormalCursor);
+        repaint();
+    }
+    void mouseMove(const MouseEvent &e) override { hover(logo().contains(e.position)); }
+    void mouseExit(const MouseEvent &) override { hover(false); }
     void paintDark(Graphics &g)          /* (logo, arrows and frames are in the panel's picture and print) */
     {
         const int p = ed.proc.getCurrentProgram();
@@ -27,6 +40,8 @@ struct SolarisEditor::Header : Component {
         const auto r = read().reduced(14.0f, 0.0f);
         if (auto t = ed.learnText(); t.isNotEmpty())
             drawDarkLcd(g, t.toUpperCase(), r, 14.5f, Justification::left);
+        else if (overName)
+            drawDarkLcd(g, skinHint(), r, 14.5f, Justification::left, 0.85f);
         else if (ed.inHand) {
             drawDarkLcd(g, ed.inHand->getName(40).toUpperCase(), r.withTrimmedRight(r.getWidth() * 0.4f), 14.5f, Justification::left, 0.72f);
             drawDarkLcd(g, ed.inHand->getCurrentValueAsText().toUpperCase(), r.withTrimmedLeft(r.getWidth() * 0.62f), 14.5f, Justification::right);
@@ -65,6 +80,10 @@ struct SolarisEditor::Header : Component {
             g.setFont(font(Face::mono, 14.0f));
             g.setColour(lcdText());
             g.drawFittedText(t, read().reduced(12.0f, 0.0f).toNearestInt(), Justification::centredLeft, 1, 0.6f);
+        } else if (overName) {
+            g.setFont(font(Face::mono, 14.0f));
+            g.setColour(lcdText());
+            g.drawFittedText(skinHint(), read().reduced(12.0f, 0.0f).toNearestInt(), Justification::centredLeft, 1, 0.6f);
         } else if (ed.inHand) {
             g.setFont(font(Face::mono, 14.0f));
             g.setColour(lcdText().withAlpha(0.75f));
@@ -493,7 +512,7 @@ void SolarisEditor::programMenu()
 void SolarisEditor::finishMenu()
 {
     PopupMenu m;
-    m.addSectionHeader("THE PANEL'S FINISH");
+    m.addSectionHeader("SKIN");
     for (int f : FINISH_ORDER) {
         if (f == F_RELIC)
             m.addSeparator();

@@ -86,7 +86,10 @@ for t in L["texts"]:
 for q in L["dots"]: line(*q, (*rgb(P["ink"]), 38), 0.8)
 for s in L["sections"]:
     r = s["r"]; w = text(DI, s["title"].replace("  ", " ").replace("|", "/").upper(), r[0] + 10, r[1] + 10.5, 11.6, A, BOLD, 1.25, anchor="l")
-    line(r[0] + 10 + w + 8, r[1] + 10.5, r[0] + r[2] - (92 if "MIXER" in s["title"] else 10), r[1] + 10.5, (*rgb(P["accent"]), 60), 0.7)
+    mx, my = r[0] + 10 + w + 11, r[1] + 9.9                              # a small magnifier: a click shows the section large
+    for k in range(16): line(mx + 3.1 * math.cos(k * math.pi / 8), my + 3.1 * math.sin(k * math.pi / 8), mx + 3.1 * math.cos((k + 1) * math.pi / 8), my + 3.1 * math.sin((k + 1) * math.pi / 8), (*rgb(P["accent"]), 190), 1.0)
+    line(mx + 2.3, my + 2.3, mx + 4.7, my + 4.7, (*rgb(P["accent"]), 190), 1.3)
+    line(r[0] + 10 + w + 22, r[1] + 10.5, r[0] + r[2] - (92 if "MIXER" in s["title"] else 10), r[1] + 10.5, (*rgb(P["accent"]), 60), 0.7)
 for p in parts:
     if "FxLabel" in p["t"]: pass
 fx = [("L SIZE", "R PRE-DELAY"), ("L DECAY", "R DECAY"), ("L MOTION", "R DAMP")]

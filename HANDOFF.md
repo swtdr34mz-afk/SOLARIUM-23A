@@ -1,12 +1,12 @@
-# Dark skin (22.12.2026, branch dark-skin) – in progress
+# HANDOFF – dark skins (22.12.2026, PR #81)
 
-- Why: many users find the CLEAR look (bright, see-through, 90s letters) tiring. Wanted: darker, subtle, photoreal, timeless.
-- tools/skin/skin.py models the whole panel in 3D (Blender Cycles, `pip install bpy pillow opencv-python-headless`) from the plugin's own
-  layout: `s23_panel --layout layout.json`, then `PPU=1.6 SAMPLES=26 python3 tools/skin/skin.py layout.json petrol out.png`.
-  FONTS: folder with Barlow (npm @fontsource/barlow-semi-condensed, -condensed, woff2 -> ttf). Palettes: petrol, oxblood, glacier, moss.
-- Status: four palettes rendered as proposals; the choice is open.
-- Next: with the chosen palette render the still panel without moving parts plus every moving part (knobs without pointer, levers, caps, LEDs) as
-  pictures with alpha, put them in as a new finish (default), values and LEDs live; CLEAR and RELIC stay in the name-plate menu.
+- PETROL (default for new instances and for older projects that had CLEAR), OXBLOOD, GLACIER, MOSS; RELIC and CLEAR stay in the
+  name-plate menu. Saved as `uiSkin` in the project; the numbers in `enum Finish` never change.
+- Code: src/ui/Dark.* (still panel = one JPEG, moving parts = one PNG sheet, print / values / light drawn live).
+- Pictures from tools/skin (needs `pip install bpy`, the Barlow fonts): `s23_panel --layout layout.json`, then
+  `MODE=print PRINT=src/ui/DarkPrint.inc skin.py layout.json petrol x`, `MODE=parts PARTS_INC=src/ui/DarkParts.inc ... <pal>-parts.png`,
+  `MODE=bg PPU=2.4 SAMPLES=30 ... <pal>-panel.png` (JPEG quality 91). A control moved or renamed: print and bg again for all four.
+- Checks: `s23_panel --skins --close --labels`; `S23_INUSE=1 S23_FINISH=2..5 s23_panel out.png 2` shows everything lit.
 
 # HANDOFF – CLEAR look
 

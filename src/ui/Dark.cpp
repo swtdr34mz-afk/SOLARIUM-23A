@@ -398,9 +398,9 @@ void drawDarkLcd(Graphics &g, const String &s, Rectangle<float> r, float size, J
     const auto light = darkLight();
     Graphics::ScopedSaveState ss(g);
     g.reduceClipRegion(r.expanded(4.0f, 1.0f).getSmallestIntegerContainer());
-    for (int i = 4; i > 0; i--) {        /* the glow behind the glass */
-        g.setColour(light.withAlpha(0.055f * level));
-        g.strokePath(p, PathStrokeType((float)i * size * 0.11f, PathStrokeType::curved, PathStrokeType::rounded));
+    for (int i = 9; i > 0; i--) {        /* the glow behind the glass: many thin veils, its edge never seen */
+        g.setColour(light.withAlpha((0.006f + 0.0045f * (float)(9 - i)) * level));
+        g.strokePath(p, PathStrokeType((float)i * size * 0.085f, PathStrokeType::curved, PathStrokeType::rounded));
     }
     g.setColour(light.interpolatedWith(Colours::white, 0.12f).withAlpha(level));
     g.fillPath(p);
