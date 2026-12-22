@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.5
 - The toggle switches are rebuilt as real 3D models: up and down now read at a glance. <!-- no-announce -->
 
 ## 2.4
