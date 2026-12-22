@@ -256,7 +256,7 @@ void drawDarkFader(Graphics &g, Rectangle<float> r, float pos)
 
 void drawDarkToggle(Graphics &g, Point<float> nut, float w, bool up)
 {
-    part(g, up ? "lever1" : "lever0", nut.translated(0.0f, 1.0f), w / 15.786f * 0.88f);
+    drawSwitch(g, nut, w / 15.786f * 0.82f, up);
 }
 
 void drawDarkButton(Graphics &g, Point<float> c, float r, bool on, bool down)

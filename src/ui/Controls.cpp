@@ -184,13 +184,19 @@ void Knob::mouseDoubleClick(const MouseEvent &e)
 
 /* --------------------------------------------------------------------------------------- Switch --- */
 Switch::Switch(APVTS &s, const String &id, const String &leg, SW st, Touch *t)
-    : param(*s.getParameter(id)), legend(leg), style(st), touch(t), att(param, [this](float) { repaint(); }, nullptr)
+    : param(*s.getParameter(id)), legend(leg), style(st), touch(t), att(param, [this](float) {
+          repaint();
+          if (style == SW::toggle && getParentComponent() != nullptr)      /* (its shadow reaches past its own box) */
+              getParentComponent()->repaint(getBounds().expanded(16));
+      }, nullptr)
 {
+    setPaintingIsUnclipped(style == SW::toggle);
     att.sendInitialUpdate();
 }
 
 void Switch::paint(Graphics &g)
 {
+    if (style == SW::toggle) { paintFace(g); return; }                     /* (brought to size once for all: SwtdToggle.h) */
     snap.paint(*this, g, String(on() ? 1 : 0) + (down ? "d" : "u") + String(finish()), [this](Graphics &ig) { paintFace(ig); });
 }
 
@@ -211,6 +217,7 @@ Rectangle<float> Switch::bodyArea() const
 
 void Switch::paintFace(Graphics &g)
 {
+    switchSeed = (int)((((uint32)getX() * 73856093u) ^ ((uint32)getY() * 19349663u)) >> 7);
     if (darkSkin()) {
         const auto b = bodyArea();
         if (style == SW::key)

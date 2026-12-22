@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- The toggle switches are rebuilt as real 3D models: up and down now read at a glance. <!-- no-announce -->
 
 ## 2.3
 - A new look: PETROL, a dark panel in petrol, slate and rust with copper caps and one warm light. Every plate, knob, lever and key is modelled in 3D and lit by one studio lamp, easy on the eyes for long sessions.

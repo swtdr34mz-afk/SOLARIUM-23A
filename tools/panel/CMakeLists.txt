@@ -35,7 +35,8 @@ juce_add_binary_data(S23PanelData SOURCES
     ${R}/res/skins/glacier-parts.png
     ${R}/res/skins/moss-panel.jpg
     ${R}/res/skins/moss-parts.png
-    ${R}/res/swtdr34mz-tag.png)
+    ${R}/res/swtdr34mz-tag.png
+    ${R}/common/toggle/toggle-dark.png)
 target_sources(s23_panel PRIVATE
     panel.cpp
     ${R}/swtd-remote/SwtdRemote.cpp ${R}/src/PluginProcessor.cpp

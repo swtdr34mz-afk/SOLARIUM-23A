@@ -107,6 +107,8 @@ void drawKnob(juce::Graphics &, juce::Rectangle<float> r, float pos, KS style, b
               juce::uint32 seed = 0);   /* choice: a chicken-head; seed: this knob's own little differences */
 void drawFader(juce::Graphics &, juce::Rectangle<float> r, float pos, juce::uint32 seed = 0);
 void drawToggle(juce::Graphics &, juce::Rectangle<float> r, bool up);
+extern int switchSeed;   /* (which nut and lever the next switch gets: set from its place) */
+void drawSwitch(juce::Graphics &, juce::Point<float> centre, float size, bool up);   /* (size 1: its washer 20 points wide) */
 void drawButton(juce::Graphics &, juce::Rectangle<float> r, bool on, bool down, bool lens);
 void drawDroneKey(juce::Graphics &, juce::Rectangle<float> r, bool on, bool down);
 void drawLed(juce::Graphics &, juce::Point<float> c, float r, float level, juce::Colour col);
