@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] New SKIN key at the bottom, next to PHONE and OUTS: one click lists all six looks with their colours. Clicking the SOLARIUM name still works too.
+
+## 2.4
+- New SKIN key at the bottom, next to PHONE and OUTS: one click lists all six looks with their colours. Clicking the SOLARIUM name still works too.
 - New since 2.3: PETROL, a dark panel in petrol, slate and rust with copper caps and one warm light. Every plate, knob, lever and key is modelled in 3D and lit by one studio lamp, easy on the eyes for long sessions.
 - And three more dark skins: OXBLOOD (wine red and champagne), GLACIER (midnight blue and ice), MOSS (forest green and brass). The old CLEAR and RELIC looks are still there.
 
