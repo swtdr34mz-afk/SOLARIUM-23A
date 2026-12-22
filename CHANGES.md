@@ -8,6 +8,9 @@ Discord post follow.
 
 ## Unreleased
 
+## 2.2
+- Fix: the echo no longer chirps when its TIME is thrown from one end to the other, and the first echo after a program change is in tune at once. <!-- no-announce -->
+
 ## 2.1
 - Fix: knobs and the mouse wheel send the DAW one clean automation move each (no stuck touch, no jagged curve); trackpad scrolling no longer races; the phone remote keeps the order of quick moves. <!-- no-announce -->
 
