@@ -188,6 +188,7 @@ int main(int argc, char **argv)
     }
     if (!std::strcmp(argv[1], "--close")) {   /* the last window closed: no picture of the case left for the host's unload */
         SolarisProcessor proc;
+        proc.uiFinish = s23::F_CLEAR;
         {
             std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
             ed->setSize(SolarisEditor::W, SolarisEditor::H);
@@ -195,9 +196,74 @@ int main(int argc, char **argv)
             ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
             if (s23::innerLeds().empty()) { std::printf("close: the case drew no lamps (test broken)\n"); return 1; }
         }
-        const bool ok = s23::innerLeds().empty();
+        {                                /* the same with a dark panel: its pictures and fonts */
+            SolarisProcessor pd;
+            pd.uiFinish = s23::F_PETROL;
+            std::unique_ptr<AudioProcessorEditor> ed(pd.createEditor());
+            ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
+            if (!s23::darkHeld()) { std::printf("close: the dark panel drew nothing (test broken)\n"); return 1; }
+        }
+        const bool ok = s23::innerLeds().empty() && !s23::darkHeld();
         std::printf(ok ? "close: nothing left\n" : "close: lamp pictures left after the last window\n");
         return ok ? 0 : 1;
+    }
+    if (!std::strcmp(argv[1], "--skins")) {   /* which skin a saved project opens in: old ones, new ones, every choice kept */
+        int bad = 0;
+        auto load = [&](const char *what, int oldF, int skin, int want) {
+            SolarisProcessor a, b;
+            MemoryBlock mb;
+            a.getStateInformation(mb);
+            auto xml = AudioProcessor::getXmlFromBinary(mb.getData(), (int)mb.getSize());
+            xml->setAttribute("uiFinish", oldF);
+            if (skin < 0) xml->removeAttribute("uiSkin"); else xml->setAttribute("uiSkin", skin);
+            AudioProcessor::copyXmlToBinary(*xml, mb);
+            b.setStateInformation(mb.getData(), (int)mb.getSize());
+            const bool ok = b.uiFinish.load() == want;
+            std::printf("skins: %-28s -> %s%s\n", what, s23::finishName(b.uiFinish.load()), ok ? "" : "  WRONG");
+            bad += ok ? 0 : 1;
+        };
+        load("project before 2.3, CLEAR", 0, -1, s23::F_PETROL);
+        load("project before 2.3, RELIC", 1, -1, s23::F_RELIC);
+        for (int f = 0; f < s23::NFINISH; f++) load(s23::finishName(f), jmin(1, f), f, f);
+        return bad ? 1 : 0;
+    }
+    if (argc > 2 && !std::strcmp(argv[1], "--layout")) {   /* every part, name and section at its place, as JSON (for tools/skin) */
+        s23::setFinish(s23::F_RELIC);
+        SolarisProcessor proc;
+        proc.uiFinish = s23::F_RELIC;
+        std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
+        ed->setSize(SolarisEditor::W, SolarisEditor::H);
+        static_cast<SolarisEditor *>(ed.get())->settle();
+        std::function<s23::Page *(Component *)> findPage = [&](Component *c) -> s23::Page * {
+            if (auto *p = dynamic_cast<s23::Page *>(c)) return p;
+            for (auto *k : c->getChildren()) if (auto *p = findPage(k)) return p;
+            return nullptr;
+        };
+        auto *page = findPage(ed.get());
+        auto rj = [](Rectangle<float> r) { Array<var> a; a.add(r.getX(), r.getY(), r.getWidth(), r.getHeight()); return var(a); };
+        auto obj = [](std::initializer_list<std::pair<const char *, var>> l) { auto *o = new DynamicObject(); for (auto &e : l) o->setProperty(e.first, e.second); return var(o); };
+        Array<var> parts, texts, secs, legs, dots, screws;
+        for (auto *c : page->getChildren()) {
+            auto b = c->getBounds().toFloat();
+            if (auto *k = dynamic_cast<s23::Knob *>(c)) {
+                parts.add(obj({{"t", k->fader ? "fader" : "knob"}, {"id", k->param.paramID}, {"b", rj(b)}, {"k", rj(k->knobArea().translated(b.getX(), b.getY()))},
+                    {"style", (int)k->style}, {"v", k->param.getValue()}, {"ticks", k->ticks}, {"choice", dynamic_cast<AudioParameterChoice *>(&k->param) != nullptr},
+                    {"legend", k->legend}, {"lcd", k->showValue ? k->param.getCurrentValueAsText().toUpperCase() : String()}}));
+            } else if (auto *w = dynamic_cast<s23::Switch *>(c)) {
+                parts.add(obj({{"t", "switch"}, {"id", w->param.paramID}, {"b", rj(b)}, {"k", rj(w->bodyArea().translated(b.getX(), b.getY()))}, {"style", (int)w->style}, {"on", w->on()}, {"legend", w->legend}}));
+            } else if (auto *l = dynamic_cast<s23::Lamp *>(c))
+                parts.add(obj({{"t", "lamp"}, {"b", rj(b)}, {"kind", (int)l->kind}, {"v", l->level()}}));
+            else
+                parts.add(obj({{"t", String(typeid(*c).name())}, {"b", rj(b)}}));
+        }
+        for (auto &t : page->texts) texts.add(obj({{"r", rj(t.r)}, {"s", t.text}, {"size", t.size}, {"v", t.vertical}}));
+        for (auto &t : page->sections) secs.add(obj({{"r", rj(t.r)}, {"title", t.title}, {"field", t.sec == s23::Sec::field}, {"tab", rj(s23::sectionTab(t.r, t.title))}}));
+        for (auto &l : page->legends()) legs.add(obj({{"box", rj(l.box)}, {"x", l.baseline.x}, {"y", l.baseline.y}, {"s", l.text}, {"size", l.size}, {"q", l.squeeze}}));
+        for (auto &l : page->dotted) dots.add(rj({l.getStartX(), l.getStartY(), l.getEndX(), l.getEndY()}));
+        for (auto &q : page->screws) screws.add(rj({q.x, q.y, 0, 0}));
+        File(String(argv[2])).replaceWithText(JSON::toString(obj({{"parts", parts}, {"texts", texts}, {"sections", secs}, {"legends", legs}, {"dots", dots}, {"screws", screws},
+            {"page", rj(page->getBounds().toFloat())}, {"print", s23::printScale}})));
+        return 0;
     }
     if (!std::strcmp(argv[1], "--labels")) {   /* every printed name: inside its section, clear of lines, parts and other names */
         SolarisProcessor proc;
@@ -291,6 +357,19 @@ int main(int argc, char **argv)
     std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize(SolarisEditor::W, SolarisEditor::H);
     static_cast<SolarisEditor *>(ed.get())->settle();   /* (the panel itself, not the picture shown while resizing) */
+    if (std::getenv("S23_INUSE")) {      /* everything switched on, turned away from its default, played */
+        int n = 0;
+        for (auto *p : proc.getParameters()) {
+            if (auto *q = dynamic_cast<RangedAudioParameter *>(p))
+                q->setValueNotifyingHost(q->getNumSteps() == 2 ? 1.0f : 0.08f + 0.84f * (float)((n * 37) % 101) / 100.0f);
+            n++;
+        }
+        std::function<void(Component *)> go = [&](Component *c) {
+            if (auto *pl = dynamic_cast<s23::Plates *>(c)) { pl->setHold(true); pl->setEdit(true); proc.keyboardState.noteOn(1, 51, 0.8f); proc.keyboardState.noteOn(1, 55, 0.8f); }
+            for (auto *k : c->getChildren()) go(k);
+        };
+        go(ed.get());
+    }
     Image img = ed->createComponentSnapshot(ed->getLocalBounds(), true, scale);
     File f = File::getCurrentWorkingDirectory().getChildFile(argv[1]);
     f.deleteFile();

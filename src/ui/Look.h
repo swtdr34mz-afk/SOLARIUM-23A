@@ -17,7 +17,11 @@ enum class SW { toggle, button, buttonGrey, key };
 enum class Sec { panel, field };
 
 /* the panel's finish */
-enum Finish { F_CLEAR, F_RELIC, NFINISH };   /* CLEAR: the see-through case; RELIC: the old black panel */
+/* CLEAR: the see-through case; RELIC: the old black panel; the four dark ones (2.3, Dark.h): the panel modelled in 3D.
+ * (The numbers are saved in projects: new ones only at the end) */
+enum Finish { F_CLEAR, F_RELIC, F_PETROL, F_OXBLOOD, F_GLACIER, F_MOSS, NFINISH };
+const int FINISH_ORDER[] = {F_PETROL, F_OXBLOOD, F_GLACIER, F_MOSS, F_RELIC, F_CLEAR};   /* (as the menu lists them) */
+bool darkSkin();
 const char *finishName(int f);
 void setFinish(int f);
 int finish();
@@ -88,6 +92,7 @@ public:
     Look();
     juce::Typeface::Ptr getTypefaceForFont(const juce::Font &) override;
     juce::Font getPopupMenuFont() override { return font(Face::label, 15.0f); }
+    void tint();                         /* the menus in the shown finish's colours */
     void drawPopupMenuBackground(juce::Graphics &, int w, int h) override;
 };
 

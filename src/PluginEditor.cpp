@@ -5,6 +5,7 @@
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
+#include "Dark.h"
 
 using namespace s23;
 using namespace juce;
@@ -19,8 +20,37 @@ struct SolarisEditor::Header : Component {
     Rectangle<float> next() const { return {872.0f, 18.0f, 26.0f, 26.0f}; }
     Rectangle<float> save() const { return {912.0f, 18.0f, 26.0f, 26.0f}; }
     Rectangle<float> read() const { return {1000.0f, 15.0f, 520.0f, 32.0f}; }
+    /* the mouse on the name plate: the readout says what a click does there */
+    bool overName = false;
+    static String skinHint() { return String("SKIN: ") + finishName(finish()) + "   -   CLICK TO CHANGE"; }
+    void hover(bool on)
+    {
+        if (on == overName)
+            return;
+        overName = on;
+        setMouseCursor(on ? MouseCursor::PointingHandCursor : MouseCursor::NormalCursor);
+        repaint();
+    }
+    void mouseMove(const MouseEvent &e) override { hover(logo().contains(e.position)); }
+    void mouseExit(const MouseEvent &) override { hover(false); }
+    void paintDark(Graphics &g)          /* (logo, arrows and frames are in the panel's picture and print) */
+    {
+        const int p = ed.proc.getCurrentProgram();
+        drawDarkLcd(g, String(p + 1).paddedLeft('0', 2) + "   " + ed.proc.getProgramName(p).toUpperCase(), prog().reduced(12.0f, 0.0f), 18.5f, Justification::left);
+        const auto r = read().reduced(14.0f, 0.0f);
+        if (auto t = ed.learnText(); t.isNotEmpty())
+            drawDarkLcd(g, t.toUpperCase(), r, 14.5f, Justification::left);
+        else if (overName)
+            drawDarkLcd(g, skinHint(), r, 14.5f, Justification::left, 0.85f);
+        else if (ed.inHand) {
+            drawDarkLcd(g, ed.inHand->getName(40).toUpperCase(), r.withTrimmedRight(r.getWidth() * 0.4f), 14.5f, Justification::left, 0.72f);
+            drawDarkLcd(g, ed.inHand->getCurrentValueAsText().toUpperCase(), r.withTrimmedLeft(r.getWidth() * 0.62f), 14.5f, Justification::right);
+        }
+    }
     void paint(Graphics &g) override
     {
+        if (darkSkin())
+            return paintDark(g);
         drawLogo(g, logo());
         drawLegend(g, juce::String::fromUTF8("drone  ·  ambient\nmicrotonal"), {360.0f, 16.0f, 140.0f, 32.0f}, 10.5f);
         drawLcd(g, prog());
@@ -50,6 +80,10 @@ struct SolarisEditor::Header : Component {
             g.setFont(font(Face::mono, 14.0f));
             g.setColour(lcdText());
             g.drawFittedText(t, read().reduced(12.0f, 0.0f).toNearestInt(), Justification::centredLeft, 1, 0.6f);
+        } else if (overName) {
+            g.setFont(font(Face::mono, 14.0f));
+            g.setColour(lcdText());
+            g.drawFittedText(skinHint(), read().reduced(12.0f, 0.0f).toNearestInt(), Justification::centredLeft, 1, 0.6f);
         } else if (ed.inHand) {
             g.setFont(font(Face::mono, 14.0f));
             g.setColour(lcdText().withAlpha(0.75f));
@@ -71,7 +105,7 @@ struct SolarisEditor::Header : Component {
             ed.proc.setCurrentProgram((p + 1) % n);
         else if (save().expanded(4.0f).contains(e.position))
             ed.saveProgram();
-        else if (logo().contains(e.position))   /* (the name plate: the panel's finish, CLEAR or RELIC) */
+        else if (logo().contains(e.position))   /* (the name plate: the panel's finish) */
             ed.finishMenu();
         repaint();
     }
@@ -82,6 +116,7 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
     s23::printScale = 1.7f;              /* (the desktop panel's print: larger, readable on a 1080p screen too) */
     acquireResources();
     setFinish(proc.uiFinish.load());
+    look.tint();
     setLookAndFeel(&look);
     Builder b{proc.apvts, page, this};
     b.keys = &proc.keyboardState;
@@ -115,6 +150,8 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
     b.droneKeys({1064, 818, 260, 140});
     b.global({1332, 818, 212, 140});
     page.extra = [](Graphics &g) {
+        if (darkSkin())
+            return drawTag(g, {1344.0f, 967.0f, 188.0f, 24.0f});
         drawTag(g, {1330.0f, 966.0f, 200.0f, 26.0f});
         drawLegend(g, juce::String::fromUTF8("MICROTONAL DRONE MACHINE  ·  No. 23  ·  swtdr34mz"), {24.0f, 968.0f, 360.0f, 22.0f}, 10.0f);
     };
@@ -142,6 +179,22 @@ SolarisEditor::SolarisEditor(SolarisProcessor &p) : AudioProcessorEditor(&p), pr
         }
         void paint(juce::Graphics &g) override
         {
+            if (darkSkin()) {            /* (a small key as PHONE beside it) */
+                auto k = getLocalBounds().toFloat().reduced(1.5f, 2.0f).withTrimmedBottom(0.5f);
+                const juce::Colour face(0xff232120);
+                g.setColour(juce::Colours::black.withAlpha(0.45f));
+                g.fillRoundedRectangle(k.translated(0.0f, 1.6f).expanded(0.6f), 4.1f);
+                g.setGradientFill(juce::ColourGradient(face.brighter(0.18f), k.getX(), k.getY(), face.darker(0.35f), k.getX(), k.getBottom(), false));
+                g.fillRoundedRectangle(k, 3.5f);
+                g.setColour(juce::Colours::white.withAlpha(0.10f));
+                g.drawLine(k.getX() + 3.5f, k.getY() + 0.8f, k.getRight() - 3.5f, k.getY() + 0.8f, 1.0f);
+                g.setColour(juce::Colours::black.withAlpha(0.55f));
+                g.drawRoundedRectangle(k, 3.5f, 1.0f);
+                g.setColour(juce::Colour(0xffe2d6b8).withAlpha(0.88f));
+                g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)).withExtraKerningFactor(0.08f));
+                g.drawText(p.splitOuts.load() ? "OUTS: SPLIT" : "OUTS: MIX", k, juce::Justification::centred);
+                return;
+            }
             auto r = getLocalBounds().toFloat().reduced(0.5f);
             g.setColour(juce::Colour(0xff232120));
             g.fillRoundedRectangle(r, 4.0f);
@@ -459,15 +512,20 @@ void SolarisEditor::programMenu()
 void SolarisEditor::finishMenu()
 {
     PopupMenu m;
-    m.addSectionHeader("THE PANEL'S FINISH");
-    for (int f = 0; f < NFINISH; f++)
+    m.addSectionHeader("SKIN");
+    for (int f : FINISH_ORDER) {
+        if (f == F_RELIC)
+            m.addSeparator();
         m.addItem(f + 1, finishName(f), true, f == finish());
+    }
     m.showMenuAsync(PopupMenu::Options().withTargetComponent(header.get()), [this](int r) {
         if (r > 0) {
             setFinish(r - 1);
             proc.uiFinish = r - 1;
             winsize::rememberFinish("SOLARIUM-23A", r - 1);   /* (new instances start with it too) */
             proc.updateHostDisplay(AudioProcessor::ChangeDetails().withNonParameterStateChanged(true));   /* (the project: changed, so it is saved) */
+            releaseDark();               /* (only the shown panel's pictures are kept) */
+            look.tint();
             page.invalidate();
             for (auto *c : page.getChildren())
                 c->repaint();

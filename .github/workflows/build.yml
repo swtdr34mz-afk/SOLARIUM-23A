@@ -79,6 +79,7 @@ jobs:
           mkdir -p shots
           r=build-panel/s23_panel_artefacts/Release/s23_panel
           [ -x "$r" ] || r=$(find build-panel -type f -name s23_panel -perm -u+x | head -1)
+          $r --skins                     # a project opens in its own skin; older ones in the new default
           $r --close                     # nothing of the case left once the last window is closed
           $r --labels                    # every printed name inside its section, clear of lines, parts and other names
           $r shots/panel.png 1.0

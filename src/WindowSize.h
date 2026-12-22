@@ -37,6 +37,11 @@ inline void rememberFinish(const juce::String &plugin, int finish)
 {
     auto f = file(plugin).getSiblingFile("finish.txt");
     f.getParentDirectory().createDirectory();
-    f.replaceWithText(juce::String(finish));
+    f.replaceWithText(juce::String(finish) + " chosen");
+}
+/* (since 2.3 a choice is marked as one: the bare 0 of older versions was mostly just the default) */
+inline bool clearChosen(const juce::String &plugin)
+{
+    return file(plugin).getSiblingFile("finish.txt").loadFileAsString().contains("chosen");
 }
 } // namespace winsize

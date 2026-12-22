@@ -23,12 +23,25 @@ juce_add_binary_data(S23PanelData SOURCES
     ${R}/fonts/FiraSans-Bold.ttf
     ${R}/fonts/FiraSans-ExtraBold.ttf
     ${R}/fonts/AnonymousPro-Bold.ttf
+    ${R}/fonts/barlow-semi-condensed-600.ttf
+    ${R}/fonts/barlow-condensed-600.ttf
+    ${R}/fonts/barlow-semi-condensed-700.ttf
+    ${R}/fonts/barlow-semi-condensed-500.ttf
+    ${R}/res/skins/petrol-panel.jpg
+    ${R}/res/skins/petrol-parts.png
+    ${R}/res/skins/oxblood-panel.jpg
+    ${R}/res/skins/oxblood-parts.png
+    ${R}/res/skins/glacier-panel.jpg
+    ${R}/res/skins/glacier-parts.png
+    ${R}/res/skins/moss-panel.jpg
+    ${R}/res/skins/moss-parts.png
     ${R}/res/swtdr34mz-tag.png)
 target_sources(s23_panel PRIVATE
     panel.cpp
     ${R}/swtd-remote/SwtdRemote.cpp ${R}/src/PluginProcessor.cpp
     ${R}/src/PluginEditor.cpp
     ${R}/src/ui/Look.cpp
+    ${R}/src/ui/Dark.cpp
     ${R}/src/ui/Controls.cpp
     ${R}/src/ui/Sections.cpp
     ${R}/dsp/engine.cpp
