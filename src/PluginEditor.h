@@ -33,7 +33,7 @@ private:
     int shownLearned = -1;
     void programMenu();
     void saveProgram();
-    void finishMenu();
+    void finishMenu(juce::Component &at);
     void zoomTo(int section);            /* -1: back to the whole panel */
     juce::AffineTransform pageTransform(int section) const;
     void animate();
@@ -61,7 +61,7 @@ private:
     } anim{*this};
     struct Header;
     std::unique_ptr<juce::Component> header;
-    std::unique_ptr<juce::Component> phone, outs;   /* (OUTS: MIX or SPLIT, the own outputs) */
+    std::unique_ptr<juce::Component> phone, outs, skin;   /* (OUTS: MIX or SPLIT, the own outputs) */
     std::vector<juce::Component *> lamps;
 private:
 /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */

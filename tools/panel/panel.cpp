@@ -207,6 +207,25 @@ int main(int argc, char **argv)
         std::printf(ok ? "close: nothing left\n" : "close: lamp pictures left after the last window\n");
         return ok ? 0 : 1;
     }
+    if (!std::strcmp(argv[1], "--skinkey")) {   /* the SKIN key: there, inside the strip, clear of its neighbours, takes its clicks */
+        SolarisProcessor proc;
+        std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
+        ed->setSize(SolarisEditor::W, SolarisEditor::H);
+        ed->setVisible(true);
+        const int xs[] = {586, 650, 716};
+        int f = 0;
+        for (int x : xs) {
+            auto *c = ed->getComponentAt(x, 979);
+            auto *t = dynamic_cast<SettableTooltipClient *>(c);
+            if (t == nullptr || !t->getTooltip().startsWith("SKIN")) { std::printf("skinkey: not at x = %d\n", x); f++; }
+        }
+        auto *c = ed->getComponentAt(650, 979);
+        if (c == nullptr) return 1;
+        for (auto *k : c->getParentComponent()->getChildren())
+            if (k != c && k->getHeight() < 100 && k->getBounds().intersects(c->getBounds())) { std::printf("skinkey: touches a neighbour\n"); f++; }
+        std::printf(f == 0 ? "skinkey: ok\n" : "skinkey: %d wrong\n", f);
+        return f == 0 ? 0 : 1;
+    }
     if (!std::strcmp(argv[1], "--skins")) {   /* which skin a saved project opens in: old ones, new ones, every choice kept */
         int bad = 0;
         auto load = [&](const char *what, int oldF, int skin, int want) {
