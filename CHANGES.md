@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] A new look: PETROL, a dark panel in petrol, slate and rust with copper caps and one warm light. Every plate, knob, lever and key is modelled in 3D and lit by one studio lamp, easy on the eyes for long sessions.
+
+## 2.3
+- A new look: PETROL, a dark panel in petrol, slate and rust with copper caps and one warm light. Every plate, knob, lever and key is modelled in 3D and lit by one studio lamp, easy on the eyes for long sessions.
 - Three more dark skins: OXBLOOD (wine red and champagne), GLACIER (midnight blue and ice), MOSS (forest green and brass). Click the SOLARIUM name at the top left to choose; the old CLEAR and RELIC looks are still in the list.
 - All lettering is calm, sharp and evenly sized, at any window size.
 
