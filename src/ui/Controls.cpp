@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (SOLARIUM-23A) */
 #include "Controls.h"
+#include "Dark.h"
 #include "../SwtdGesture.h"
 #include "solaris.h"
 
@@ -109,6 +110,19 @@ void Knob::paint(Graphics &g)
 
 void Knob::paintFace(Graphics &g)
 {
+    if (darkSkin()) {
+        const uint32 sd = (uint32)param.paramID.hashCode();
+        auto r = getLocalBounds().toFloat();
+        if (fader)
+            return drawDarkFader(g, r, param.getValue());
+        const auto a = knobArea();
+        drawDarkKnob(g, a, param.getValue(), darkKind(a.getWidth(), style, dynamic_cast<AudioParameterChoice *>(&param) != nullptr, param.paramID.contains("tune")), ticks, sd);
+        if (showValue) {
+            const float cy = r.getBottom() - (legend.isNotEmpty() ? 13.0f : 0.0f) - 8.4f;
+            drawDarkLcd(g, param.getCurrentValueAsText().toUpperCase(), Rectangle<float>(r.getWidth() - 14.0f, 13.4f).withCentre({r.getCentreX(), cy}), 11.0f, Justification::centred);
+        }
+        return;
+    }
     const uint32 seed = (uint32)param.paramID.hashCode();   /* (its own small differences, the same every time) */
     auto r = getLocalBounds().toFloat();
     if (fader) {                         /* a fader: the whole height but its name */
@@ -197,6 +211,16 @@ Rectangle<float> Switch::bodyArea() const
 
 void Switch::paintFace(Graphics &g)
 {
+    if (darkSkin()) {
+        const auto b = bodyArea();
+        if (style == SW::key)
+            drawDarkKey(g, b, on(), down);
+        else if (style == SW::toggle)
+            drawDarkToggle(g, b.getCentre(), b.getWidth(), on());
+        else
+            drawDarkButton(g, b.getCentre(), 8.4f, on() && style == SW::buttonGrey, down);
+        return;
+    }
     inkSlot = caseGroup(getBoundsInParent().toFloat().getCentre());
     auto r = getLocalBounds().toFloat();
     if (style == SW::key) {              /* a drone key: its number printed below */
@@ -260,6 +284,12 @@ XYPad::XYPad(APVTS &s, const String &xid, const String &yid, Touch *t)
  * top, leaning where X and Y are */
 void XYPad::paint(Graphics &g)
 {
+    if (darkSkin()) {
+        auto r = getLocalBounds().toFloat();
+        const auto a = r.reduced(24.0f);
+        drawDarkStick(g, r.getCentre(), {a.getX() + px.getValue() * a.getWidth(), a.getBottom() - py.getValue() * a.getHeight()});
+        return;
+    }
     if (clearCase()) {                   /* CLEAR: a frosted recess, a neon boot, a clear shaft, a neon ball */
         auto r = getLocalBounds().toFloat().reduced(3.0f);
         g.setColour(Colour(0xffd9e6f0).withAlpha(0.22f));
@@ -426,6 +456,14 @@ int Cartridge::fx() const { return jlimit(0, sol::NFX - 1, (int)std::lround(para
 
 void Cartridge::paint(Graphics &g)
 {
+    if (darkSkin()) {
+        const int ff = fx(), pr = ff % 3;
+        const float w = (float)getWidth();
+        drawDarkText(g, String(sol::cartName(ff / 3)).toUpperCase(), {36.0f, 8.0f, 68.0f, 14.0f}, 11.4f, Colour(0xff0e0f11), DF::bold);
+        drawDarkLcd(g, side + String(pr + 1) + "  " + String(sol::fxName(ff)).toUpperCase(), {6.0f, 34.0f, 94.0f, 27.0f}, 13.2f, Justification::centred);
+        drawDarkToggle(g, {w - 13.0f, 45.0f}, 12.4f, pr == 0);
+        return;
+    }
     auto r = getLocalBounds().toFloat();
     int f = fx(), cart = f / 3, prog = f % 3;
     /* the slot (a dark well, its walls in shadow), the cartridge in it: a green board with gold fingers and traces,
@@ -521,6 +559,8 @@ FxLabel::FxLabel(APVTS &s, const String &id, const String &sd, int kk)
 void FxLabel::paint(Graphics &g)
 {
     int f = jlimit(0, sol::NFX - 1, (int)std::lround(param.convertFrom0to1(param.getValue())));
+    if (darkSkin())
+        return drawDarkText(g, (side + " " + String(sol::fxLabel(f, k))).toUpperCase(), getLocalBounds().toFloat(), 10.6f, darkInk().withAlpha(0.75f));
     g.setFont(font(Face::label, 9.5f * printScale));
     g.setColour(ink().withAlpha(0.8f));
     g.drawText(side + " " + String(sol::fxLabel(f, k)).toLowerCase(), getLocalBounds().toFloat(), Justification::centred, false);
@@ -621,6 +661,17 @@ bool Plates::changed() { return signature() != drawnSig; }
 void Plates::paint(Graphics &g)
 {
     drawnSig = signature();
+    if (darkSkin()) {
+        for (int i = 0; i < 12; i++) {
+            const auto p = plate(i);
+            const bool sel = edit && i == selected, tuned = std::fabs(offset(i)) > 0.004f;
+            drawDarkPlate(g, p, ks.isNoteOn(channel, baseNote(i)), sel);
+            drawDarkText(g, plateName(i), Rectangle<float>(p.getWidth() + 14.0f, 14.0f).withCentre({p.getCentreX(), (float)getHeight() - 7.0f}), 11.4f,
+                         sel || tuned ? darkLight() : darkInk().withAlpha(0.73f));
+        }
+        drawDarkText(g, "C" + String(octave), arrow(-1).translated(0.0f, 24.0f), 10.8f, darkInk().withAlpha(0.73f));
+        return;
+    }
     for (int i = 0; i < 12; i++) {
         auto p = plate(i);
         bool lit = ks.isNoteOn(channel, baseNote(i));
@@ -835,6 +886,16 @@ void PlateEditor::timerCallback()
 void PlateEditor::paint(Graphics &g)
 {
     const bool on = plates.editing();
+    if (darkSkin()) {
+        drawDarkButton(g, editBox().getCentre(), 10.5f, on, false);
+        drawDarkButton(g, holdBox().getCentre(), 10.5f, plates.holding(), false);
+        auto *q = param();
+        const auto kb = knobBox().withTrimmedBottom(14.0f).withSizeKeepingCentre(60.0f, 60.0f);
+        drawDarkKnob(g, kb, q ? q->getValue() : 0.5f, DK::hero, true, 5);
+        drawDarkLcd(g, on && plates.selectedPlate() >= 0 ? "PLATE " + String(plates.selectedPlate() + 1) + "   " + plates.plateName(plates.selectedPlate()) : String("EDIT: TUNE A PLATE"),
+                    lcdBox().reduced(8.0f, 0.0f), 11.6f, Justification::centred, on ? 1.0f : 0.55f);
+        return;
+    }
     for (int b = 0; b < 2; b++) {        /* EDIT, and under it HOLD (a tap latches a plate) */
         auto r = b ? holdBox() : editBox();
         bool lit = b ? plates.holding() : on;

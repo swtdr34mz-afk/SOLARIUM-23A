@@ -82,7 +82,7 @@ public:
     std::atomic<float> light{0.0f}, lfo[2], voice[8];
     std::atomic<int> seqStep{0};
     std::atomic<float> uiScale{0.8f};
-    std::atomic<int> uiFinish{0};            /* the panel's finish (Look.h), kept with the project */
+    std::atomic<int> uiFinish{2};            /* the panel's finish (Look.h), kept with the project */
 
     /* MIDI learn (the plugin's own, for hosts that have none): a controller (CC 0-119) moves a parameter. Kept with
      * the project, and the last map is what a new instance starts with. */

@@ -8,6 +8,7 @@
  * it stays sharp at any size; the coat is made for the pixel density it is shown at. One light, from the upper left,
  * for everything. Every wear mark comes from a fixed seed: the same panel every time. */
 #include "Look.h"
+#include "Dark.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -32,16 +33,21 @@ const float LX = -0.55f, LY = -0.68f, LZ = 0.48f;
 const float LANG = std::atan2(LY, LX);   /* its direction on the panel */
 } // namespace
 
-const char *finishName(int f) { return f == F_CLEAR ? "CLEAR" : "RELIC"; }
+const char *finishName(int f)
+{
+    static const char *const N[] = {"CLEAR", "RELIC", "PETROL", "OXBLOOD", "GLACIER", "MOSS"};
+    return N[jlimit(0, NFINISH - 1, f)];
+}
+bool darkSkin() { return currentFinish.load() >= F_PETROL; }
 void setFinish(int f) { currentFinish = jlimit(0, NFINISH - 1, f); }
 int finish() { return currentFinish.load(); }
 bool clearCase() { return currentFinish.load() == F_CLEAR; }
 Colour panelColour() { return clearCase() ? Colour(0xff3c3a52) : Colour(0xff0f0f0f); }
-Colour ink() { return clearCase() ? caseInk(inkSlot) : BONE; }
-Colour fieldInk() { return clearCase() ? caseInk(1) : BONE; }
+Colour ink() { return darkSkin() ? darkInk() : clearCase() ? caseInk(inkSlot) : BONE; }
+Colour fieldInk() { return darkSkin() ? darkInk() : clearCase() ? caseInk(1) : BONE; }
 Colour inkOn() { return clearCase() ? Colour(0xff17122a) : Colour(0xff151515); }
 Colour titleInk() { return Colour(0xffeee24a); }
-Colour lcdText() { return Colour(0xffffb23e); }
+Colour lcdText() { return darkSkin() ? darkLight() : Colour(0xffffb23e); }
 
 /* The fonts and the pictures made once (the coat's relief, the maker's tag): held while an editor is open and let
  * go when the last one closes (releaseResources). Nothing of them is left for the moment the host unloads the
@@ -85,6 +91,7 @@ void releaseResources()
         gone = std::move(res);
     }
     gone.reset();                        /* (the fonts, the coat, the tag) */
+    releaseDark();                       /* (the dark panels' pictures and fonts) */
     dropCase();                          /* (the inner lamps' light pictures: never left for the host's unload) */
     Typeface::clearTypefaceCache();
     ImageCache::releaseUnusedImages();
@@ -120,6 +127,19 @@ Look::Look()
     setColour(AlertWindow::textColourId, BONE);
     setColour(TextButton::buttonColourId, Colour(0xff2c2a26));
     setColour(TextButton::textColourOffId, BONE);
+}
+
+void Look::tint()
+{
+    const bool d = darkSkin();
+    setColour(PopupMenu::backgroundColourId, d ? Colour(0xff17191c) : Colour(0xff1b1a18));
+    setColour(PopupMenu::textColourId, d ? darkInk() : BONE);
+    setColour(PopupMenu::highlightedBackgroundColourId, d ? darkAccent() : RUST);
+    setColour(PopupMenu::headerTextColourId, d ? darkAccent().withMultipliedBrightness(0.8f) : Colour(0xff8f8a7e));
+    setColour(TextEditor::textColourId, lcdText());
+    setColour(TextEditor::backgroundColourId, d ? Colour(0xff0b0c0d) : Colour(0xff1a1206));
+    setColour(AlertWindow::backgroundColourId, d ? Colour(0xff17191c) : Colour(0xff1b1a18));
+    setColour(TextButton::buttonColourId, d ? Colour(0xff26292d) : Colour(0xff2c2a26));
 }
 
 Typeface::Ptr Look::getTypefaceForFont(const Font &) { return face(Face::label); }

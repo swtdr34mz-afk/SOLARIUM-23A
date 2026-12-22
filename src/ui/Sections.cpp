@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (SOLARIUM-23A) */
 #include "Sections.h"
+#include "Dark.h"
 
 namespace s23
 {
@@ -14,6 +15,15 @@ static String U(const char *s) { return String::fromUTF8(s); }
 void Page::render(Image &img, const AffineTransform &t, float tileScale, Point<int> tileOrigin)
 {
     const float px = 1.0f / t.mat00;
+    if (darkSkin()) {
+        Graphics dg(img);
+        dg.addTransform(t);
+        drawDarkPanel(dg, getLocalBounds().toFloat());
+        drawDarkPrint(dg);
+        if (extra)
+            extra(dg);
+        return;
+    }
     if (clearCase()) {
         std::vector<std::pair<Rectangle<float>, String>> secs;
         for (auto &sr : sections)

@@ -39,7 +39,9 @@ SolarisProcessor::SolarisProcessor()
     : AudioProcessor(buses()),
       apvts(*this, nullptr, "SOLARIS23", createLayout())
 {
-    uiFinish = juce::jlimit(0, 1, winsize::lastFinish("SOLARIUM-23A", 0));   /* (a new instance: the skin last chosen) */
+    uiFinish = juce::jlimit(0, (int)s23::NFINISH - 1, winsize::lastFinish("SOLARIUM-23A", s23::F_PETROL));   /* (a new instance: the skin last chosen) */
+    if (uiFinish == s23::F_CLEAR && !winsize::clearChosen("SOLARIUM-23A"))
+        uiFinish = s23::F_PETROL;        /* (CLEAR from before 2.3 was the default, seldom a choice) */
     for (int i = 0; i < NPARAMS; i++)
         raw.push_back(apvts.getRawParameterValue(paramId(i)));
     for (auto &a : lfo)
@@ -356,7 +358,8 @@ void SolarisProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("program", program, nullptr);
     state.setProperty("programName", getProgramName(program), nullptr);   /* (found by name if the list changed) */
     state.setProperty("uiScale", uiScale.load(), nullptr);
-    state.setProperty("uiFinish", uiFinish.load(), nullptr);
+    state.setProperty("uiFinish", juce::jmin(1, uiFinish.load()), nullptr);   /* (as the versions before 2.3 read it) */
+    state.setProperty("uiSkin", uiFinish.load(), nullptr);
     state.setProperty("outs", splitOuts.load() ? "SPLIT" : "MIX", nullptr);
     if (auto xml = state.createXml())
         copyXmlToBinary(*xml, destData);
@@ -380,7 +383,8 @@ void SolarisProcessor::setStateInformation(const void *data, int sizeInBytes)
             state.removeProperty("programName", nullptr);
             program = juce::jlimit(0, juce::jmax(0, programCount() - 1), program);   /* (never past the list: COMPARE reads it) */
             uiScale = juce::jlimit(0.5f, 1.5f, (float)state.getProperty("uiScale", 0.8f));
-            uiFinish = juce::jlimit(0, 1, (int)state.getProperty("uiFinish", 0));
+            /* (before 2.3: RELIC was a choice and stays, CLEAR was the default and becomes the new one) */
+            uiFinish = juce::jlimit(0, (int)s23::NFINISH - 1, (int)state.getProperty("uiSkin", (int)state.getProperty("uiFinish", 0) == s23::F_RELIC ? s23::F_RELIC : s23::F_PETROL));
             splitOuts = state.getProperty("outs", "MIX").toString() == "SPLIT";
             state.removeProperty("outs", nullptr);
             if (state.hasProperty("midimap"))   /* (older projects: the map last used stays) */

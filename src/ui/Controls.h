@@ -5,6 +5,7 @@
  * program), the touch plates, a lamp (an LED, the light sensor). Touching one reports it, for the readout. */
 #pragma once
 #include "Look.h"
+#include "Dark.h"
 #include "../SwtdHelp.h"
 #include <array>
 #include <cmath>
@@ -259,7 +260,8 @@ public:
     void paint(juce::Graphics &g) override
     {
         const float sc = juce::jlimit(1.0f, 8.0f, (float)g.getInternalContext().getPhysicalPixelScaleFactor());
-        if ((std::fabs(sc - scale) > 0.01f && !(scale > 0.0f && liveResizing(*this))) || getWidth() != w || getHeight() != h) {
+        if ((std::fabs(sc - scale) > 0.01f && !(scale > 0.0f && liveResizing(*this))) || getWidth() != w || getHeight() != h || finish() != fin) {
+            fin = finish();
             scale = sc;
             w = getWidth();
             h = getHeight();
@@ -270,6 +272,10 @@ public:
         }
         auto r = getLocalBounds().toFloat();
         shown = level();
+        if (kind == orbit && darkSkin()) {
+            drawDarkOrbit(g, r, shown);
+            return;
+        }
         if (kind == orbit) {
             if (!well.isValid())
                 well = render(r.getWidth(), r.getHeight(), [r](juce::Graphics &ig) { drawOrbitWell(ig, r); });
@@ -293,7 +299,9 @@ public:
         if (!f.isValid()) {
             float lv = (float)q / (float)STEPS;
             f = render(r.getWidth(), r.getHeight(), [this, r, lv](juce::Graphics &ig) {
-                if (kind == dome)
+                if (darkSkin())
+                    drawDarkLed(ig, r.getCentre(), r.getWidth() < 14.0f ? 3.0f : 3.6f, lv, juce::jmin(r.getWidth(), r.getHeight()) * 0.5f);
+                else if (kind == dome)
                     drawDome(ig, r, lv);
                 else
                     drawLed(ig, r.getCentre(), (r.getWidth() < r.getHeight() ? r.getWidth() : r.getHeight()) * 0.28f, lv, col);
@@ -317,6 +325,7 @@ private:
         return im;
     }
     std::array<juce::Image, STEPS + 1> frames;
+    int fin = -1;                        /* (the finish the pictures were drawn in) */
     juce::Image well, sprite[2];
     float scale = 0.0f, shown = -1.0f;
     int w = 0, h = 0;
