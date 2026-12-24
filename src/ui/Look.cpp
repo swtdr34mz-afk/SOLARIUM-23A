@@ -19,6 +19,7 @@
 #include <atomic>
 #include <map>
 #include <mutex>
+#include "../../common/SwtdPicture.h"
 
 namespace s23
 {
@@ -181,7 +182,7 @@ static Image makeCoat(float sc)
                         h[(size_t)(((y % T + T) % T) * T + ((x % T + T) % T))] += amp * std::exp(-e);
                 }
         }
-    Image im(Image::ARGB, T, T, true);
+    Image im = swtd::picture(Image::ARGB, T, T, true);
     Image::BitmapData bd(im, Image::BitmapData::writeOnly);
     const float k = 0.9f;                /* (a bump's slope: its size is in pixels already) */
     const float ln = std::sqrt(LX * LX + LY * LY + LZ * LZ), lx = LX / ln, ly = LY / ln, lz = LZ / ln;
@@ -738,7 +739,7 @@ template <class HeightFn, class MatFn, class CoverFn>
 Image renderCap(float half, int px, HeightFn height, MatFn material, CoverFn cover)
 {
     const int n = jmax(4, (int)std::ceil(half * 2.0f * (float)px));
-    Image im(Image::ARGB, n, n, true);
+    Image im = swtd::picture(Image::ARGB, n, n, true);
     Image::BitmapData bd(im, Image::BitmapData::writeOnly);
     const float e = 0.6f / (float)px;    /* (the step for the normals: about half a pixel) */
     auto rows = [&](int yFrom, int yTo) {
@@ -906,7 +907,7 @@ void chickenCap(Graphics &g, Point<float> c, float R, float ang, Random &rnd)
     const float half = 1.12f;
     const int n = (int)std::ceil(half * 2.0f * (float)px);
     /* the head's outline, as a mask (pointing up, then turned) */
-    Image mask(Image::SingleChannel, n, n, true);
+    Image mask = swtd::picture(Image::SingleChannel, n, n, true);
     {
         Graphics mg(mask);
         const float cx = (float)n * 0.5f, cy = (float)n * 0.5f, k = (float)px;
@@ -1460,10 +1461,10 @@ void drawTag(Graphics &g, Rectangle<float> r)
         std::lock_guard<std::mutex> l(resMutex);
         auto &t = resources().tag;
         if (!t.isValid()) {              /* (not through ImageCache: nothing global stays behind) */
-            Image src = ImageFileFormat::loadFrom(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize);
+            Image src = swtd::soft(ImageFileFormat::loadFrom(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize));
             if (!src.isValid())
                 return;
-            t = Image(Image::ARGB, src.getWidth(), src.getHeight(), true);   /* (in the print's colour, its own alpha) */
+            t = swtd::picture(Image::ARGB, src.getWidth(), src.getHeight(), true);   /* (in the print's colour, its own alpha) */
             for (int y = 0; y < src.getHeight(); y++)
                 for (int x = 0; x < src.getWidth(); x++) {
                     auto p = src.getPixelAt(x, y);
@@ -1750,7 +1751,7 @@ void drawPrint(Graphics &g, const String &s, Point<float> baseline, float size, 
     path.applyTransform(AffineTransform::scale(squeeze, 1.0f).translated(baseline.x - (ib.getCentreX() * squeeze), baseline.y));
     const auto area = path.getBounds().expanded(2.0f);
     const int W = jmax(1, (int)std::ceil(area.getWidth() * dev)), H = jmax(1, (int)std::ceil(area.getHeight() * dev));
-    Image m(Image::SingleChannel, W, H, true);
+    Image m = swtd::picture(Image::SingleChannel, W, H, true);
     {
         Graphics mg(m);
         mg.addTransform(AffineTransform::translation(-area.getX(), -area.getY()).scaled(dev));
@@ -1758,7 +1759,7 @@ void drawPrint(Graphics &g, const String &s, Point<float> baseline, float size, 
         mg.fillPath(path);
     }
     const Colour inkC = ink();
-    Image inkI(Image::ARGB, W, H, true), rim(Image::ARGB, W, H, true);
+    Image inkI = swtd::picture(Image::ARGB, W, H, true), rim(Image::ARGB, W, H, true);
     {
         Image::BitmapData md(m, Image::BitmapData::readOnly), id(inkI, Image::BitmapData::writeOnly), rd(rim, Image::BitmapData::writeOnly);
         for (int y = 0; y < H; y++)
@@ -2290,7 +2291,7 @@ void clearPlastic(Image &img, const AffineTransform &t)
         const float Rl = 75.0f, ppu = 2.0f;
         l.area = Rectangle<float>(Rl * 2.0f, Rl * 2.0f).withCentre(l.c);
         const int n = (int)(Rl * 2.0f * ppu);
-        Image li(Image::ARGB, n, n, true);
+        Image li = swtd::picture(Image::ARGB, n, n, true);
         Image::BitmapData ld(li, Image::BitmapData::writeOnly);
         const Colour tint = TINT[home->slot];
         for (int y = 0; y < n; y++)
@@ -2576,7 +2577,7 @@ void drawClearVignette(Graphics &g, Rectangle<float> r)
     }
     {
         const Image grain = [] {   /* (made each time: nothing static left behind at unload) */
-            Image im(Image::ARGB, 192, 192, true);
+            Image im = swtd::picture(Image::ARGB, 192, 192, true);
             Random rnd(5);
             for (int y = 0; y < 192; y++)
                 for (int x = 0; x < 192; x++) {

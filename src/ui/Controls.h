@@ -9,6 +9,7 @@
 #include "../SwtdHelp.h"
 #include <array>
 #include <cmath>
+#include "../../common/SwtdPicture.h"
 
 namespace s23
 {
@@ -33,7 +34,7 @@ struct Snap {
         if (!img.isValid() || k != key || !fits || img.getWidth() < 1) {
             scale = sc;
             key = k;
-            img = juce::Image(juce::Image::ARGB, juce::jmax(1, (int)std::ceil((float)c.getWidth() * sc)),
+            img = swtd::picture(juce::Image::ARGB, juce::jmax(1, (int)std::ceil((float)c.getWidth() * sc)),
                               juce::jmax(1, (int)std::ceil((float)c.getHeight() * sc)), true);
             juce::Graphics ig(img);
             ig.addTransform(juce::AffineTransform::scale((float)img.getWidth() / (float)juce::jmax(1, c.getWidth()),
@@ -318,7 +319,7 @@ private:
     static float steps(float v) { return juce::jlimit(0.0f, 1.0f, v) * (float)STEPS; }
     juce::Image render(float wd, float ht, std::function<void(juce::Graphics &)> draw) const
     {
-        juce::Image im(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(wd * scale)), juce::jmax(1, (int)std::ceil(ht * scale)), true);
+        juce::Image im = swtd::picture(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(wd * scale)), juce::jmax(1, (int)std::ceil(ht * scale)), true);
         juce::Graphics ig(im);
         ig.addTransform(juce::AffineTransform::scale((float)im.getWidth() / wd, (float)im.getHeight() / ht));
         draw(ig);

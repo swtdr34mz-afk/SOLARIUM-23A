@@ -7,6 +7,7 @@
 #include "ManualText.h"
 #include "PluginProcessor.h"
 #include "ui/Sections.h"
+#include "../common/SwtdPicture.h"
 
 class SolarisEditor : public juce::AudioProcessorEditor, public s23::MidiLearner, private juce::Timer, private s23::Touch
 {
@@ -68,4 +69,5 @@ private:
     swtd::Tips tips { this, "solaris-23", kTips };
     swtd::ValueEntry values { this, tips };     /* Cmd/Ctrl-click a control: type its value */
     swtd::HelpButton help { "solaris-23" };
+    swtd::SoftWindow softWindow{*this};          /* Windows: drawn in software (SwtdPicture.h) */
 };

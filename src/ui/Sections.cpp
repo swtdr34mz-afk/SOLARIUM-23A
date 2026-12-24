@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (SOLARIUM-23A) */
 #include "Sections.h"
 #include "Dark.h"
+#include "../../common/SwtdPicture.h"
 
 namespace s23
 {
@@ -192,7 +193,7 @@ void Page::paint(Graphics &g)
     const bool live = cache.isValid() && liveResizing(*this);   /* (being resized: the picture only stretched) */
     if (!cache.isValid() || (std::fabs(sc - cacheScale) > 0.02f && !live && zoomR.isEmpty())) {
         cacheScale = sc;
-        cache = Image(Image::RGB, (int)std::ceil((float)getWidth() * sc), (int)std::ceil((float)getHeight() * sc), false);
+        cache = swtd::picture(Image::RGB, (int)std::ceil((float)getWidth() * sc), (int)std::ceil((float)getHeight() * sc), false);
         render(cache, AffineTransform::scale(sc), sc, {});
     }
     Graphics::ScopedSaveState s(g);
@@ -205,7 +206,7 @@ void Page::paint(Graphics &g)
     if (!live && (!zoomCache.isValid() || std::fabs(sc - zoomScale) > 0.02f)) {
         zoomScale = sc;
         const float zsc = jmin(sc, 12.0f);
-        zoomCache = Image(Image::RGB, jmax(1, (int)std::ceil(zoomR.getWidth() * zsc)), jmax(1, (int)std::ceil(zoomR.getHeight() * zsc)), false);
+        zoomCache = swtd::picture(Image::RGB, jmax(1, (int)std::ceil(zoomR.getWidth() * zsc)), jmax(1, (int)std::ceil(zoomR.getHeight() * zsc)), false);
         render(zoomCache, AffineTransform::translation(-zoomR.getX(), -zoomR.getY()).scaled(zsc), zsc,
                {(int)std::lround(-zoomR.getX() * zsc), (int)std::lround(-zoomR.getY() * zsc)});
     }
