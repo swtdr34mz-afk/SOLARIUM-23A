@@ -538,7 +538,8 @@ void SolarisEditor::programMenu()
     }
     m.addSeparator();
     m.addItem(-2, "Open the presets folder");
-    m.showMenuAsync(PopupMenu::Options().withTargetComponent(header.get()), [this](int r) {
+    m.showMenuAsync(PopupMenu::Options().withTargetComponent(header.get()), [this, here = juce::Component::SafePointer<juce::Component>(this)](int r) {
+        if (r == 0 || here == nullptr) return;   /* (nothing chosen, or the window was closed under the open menu: this is gone) */
         if (r > 0)
             proc.setCurrentProgram(r - 1);
         else if (r == -2) {
